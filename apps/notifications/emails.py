@@ -42,14 +42,12 @@ def build_email(user, notification) -> EmailMessage:
         lines.append(described['detail'])
     if notification.event is not None:
         lines += [''] + _when_and_where(notification.event)
-    lines += [
-        '',
-        f"Open it on Radar: {absolute_url(described['url'])}",
-        '',
-        '—',
-        f"You get this email because of your Radar notification settings. Change them: "
-        f"{absolute_url(reverse('account_preferences'))}",
-    ]
+    if notification.type == notification.Type.EVENT_REPORTED:
+        footer = 'You get this email because you are a Radar platform admin.'
+    else:
+        footer = (f"You get this email because of your Radar notification settings. Change them: "
+                  f"{absolute_url(reverse('account_preferences'))}")
+    lines += ['', f"Open it on Radar: {absolute_url(described['url'])}", '', '—', footer]
     return EmailMessage(subject=described['headline'], body='\n'.join(lines), to=[user.email])
 
 

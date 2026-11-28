@@ -14,6 +14,8 @@ class Notification(models.Model):
         REMINDER = 'reminder'
         ORG_INVITE = 'org_invite'
         FOLLOWED_ORG_NEW_EVENT = 'followed_org_new_event'
+        EVENT_REPORTED = 'event_reported'  # To platform admins (staff) only.
+        REPORT_REVIEWED = 'report_reviewed'  # To the person who reported; payload['decision'].
 
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications')

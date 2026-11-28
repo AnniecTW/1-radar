@@ -1,6 +1,6 @@
 {% extends 'accounts/app_base.html' %}{% load static engagement_tags %}
 {% block title %}{{ event.title }} · Radar{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}?v=2">{% endblock %}
 {% block content %}
 <main class="event-detail">
   <nav class="event-breadcrumb"><a href="{% url 'dashboard' %}">Discover</a><span>›</span><a href="{% url 'explore_map' %}">Explore Map</a><span>›</span><span>{{ event.title }}</span></nav>
@@ -13,6 +13,30 @@
     <div class="detail-tags">{% for interest in event.interests.all %}<span>{{ interest.name }}</span>{% endfor %}</div>
     <section class="detail-section"><h2>About this event</h2><div>{{ event.description|linebreaks }}</div></section>
     {% if event.location %}<section class="detail-section location-section"><h2>Location</h2><p><b>{{ event.venue.name|default:event.location_text }}</b><br>{{ event.venue.address|default:event.location_text }}</p><a href="https://www.google.com/maps/search/?api=1&query={{ event.location.y }},{{ event.location.x }}" target="_blank" rel="noopener">Get directions ↗</a></section>{% endif %}
+    {% if can_report %}
+    <section class="report-event" id="report">
+      {% if has_reported %}
+        <p class="report-done" role="status">You reported this event. Our team will review it, and the host won't see who reported it.</p>
+      {% elif user.is_authenticated %}
+        <details>
+          <summary>Report this event</summary>
+          <form method="post" action="{% url 'report_event' event.pk %}">{% csrf_token %}
+            <fieldset>
+              <legend>What's wrong with this event?</legend>
+              {% for value, label in report_reasons %}<label><input type="radio" name="reason" value="{{ value }}" required> {{ label }}</label>{% endfor %}
+            </fieldset>
+            <label class="report-details">Details (optional)
+              <textarea name="details" rows="3" maxlength="{{ max_report_details }}" placeholder="Anything that helps our team review it"></textarea>
+            </label>
+            <p class="report-note">The host won't see who reported it.</p>
+            <div class="report-actions"><button type="submit">Send report</button></div>
+          </form>
+        </details>
+      {% else %}
+        <a class="report-link" href="{% url 'login' %}?next={{ request.path|urlencode }}%23report">Sign in to report this event</a>
+      {% endif %}
+    </section>
+    {% endif %}
   </article><aside class="detail-rail"><section class="glance-card"><h2>Event at a glance</h2><p><b>{{ going_count }}</b><span>Students going</span></p><p><b>{{ interested_count }}</b><span>People interested</span></p><hr>{% if event.organization %}<p><b><a class="host-link" href="{% url 'show_organization_profile' event.organization.slug %}">{{ event.organization.name }}</a></b><span>Organizer</span></p>{% endif %}{% if event.status == 'published' and event.is_free %}{% load rsvp_tags %}{% rsvp_button event %}{% elif event.status == 'published' and not event.is_free %}{% if event.external_url %}<a class="detail-primary" href="{% url 'event_tickets' event.pk %}" target="_blank" rel="noopener">Get tickets ↗</a>{% else %}<p>Contact the host for tickets.</p>{% endif %}{% endif %}</section><a class="back-explore" href="{% url 'explore_map' %}">← Back to Explore Map</a></aside></div>
 </main>
 {% endblock %}

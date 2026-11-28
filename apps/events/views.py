@@ -14,16 +14,17 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from apps.analytics.permissions import user_can_export_attendees, user_can_view_analytics
 
 from .forms import VISIBILITY_NOTES, EventForm
-from .models import Event
+from .models import Event, EventReport
 from .permissions import user_can_edit_event
 from .selectors import (
     MY_EVENT_TABS,
     get_missing_publish_fields,
     get_my_events_summary,
+    has_open_report,
     list_host_organizations,
     list_my_events,
 )
-from .services import cancel_event, publish_event, save_event_from_form
+from .services import MAX_REPORT_DETAILS, cancel_event, publish_event, report_event, save_event_from_form
 
 MAX_CANCEL_REASON_LENGTH = 500
 logger = logging.getLogger(__name__)
@@ -52,8 +53,41 @@ def show_event_detail(request, slug):
         going=Count('id',filter=Q(status='going')),
         interested=Count('id',filter=Q(status='interested')),
     )
+    can_edit = user_can_edit_event(request.user, event)
     return render(request,'events/detail.html',{'event':event,'going_count':counts['going'],
-        'interested_count':counts['interested'],'now':timezone.now()})
+        'interested_count':counts['interested'],'now':timezone.now(),
+        # FR-77: anyone but the event's own hosts can report it; drafts are only seen by their hosts.
+        'can_report': event.status != Event.Status.DRAFT and not can_edit and request.user != event.host_user,
+        'has_reported': has_open_report(request.user, event),
+        'report_reasons': REPORT_REASONS, 'max_report_details': MAX_REPORT_DETAILS})
+
+
+REPORT_REASONS = [
+    (EventReport.Reason.SPAM, 'Spam or advertising'),
+    (EventReport.Reason.INAPPROPRIATE, 'Inappropriate or offensive'),
+    (EventReport.Reason.INACCURATE, 'Wrong or misleading details'),
+    (EventReport.Reason.OTHER, 'Something else'),
+]
+
+
+@require_POST
+@login_required
+def report_event_view(request, event_id):
+    try:
+        event = Event.objects.only('slug').get(pk=event_id)
+        report_event(actor=request.user, event_id=event_id, reason=request.POST.get('reason', ''),
+                     details=request.POST.get('details', ''))
+    except Event.DoesNotExist:
+        raise Http404
+    except PermissionDenied:
+        return redirect(f"{reverse('login')}?next={reverse('event_detail', args=[event.slug])}")
+    except ValidationError as error:
+        if hasattr(error, 'error_dict') and 'reason' in error.error_dict:
+            messages.error(request, 'Choose a reason for the report.')
+        else:
+            messages.error(request, ' '.join(error.messages))
+        return redirect('event_detail', slug=event.slug)  # The message shows at the top of the page.
+    return redirect(f"{reverse('event_detail', args=[event.slug])}#report")
 
 
 def _decorate_hosted_event(event, user, now, tz):
@@ -432,3 +466,56 @@ def edit_event_page(request, event_id):
         messages.error(request, "Cancelled and finished events can't be edited.")
         return redirect('my_events')
     return _event_form_page(request, event)
+
+
+# Staff panel: reported events (FR-49). Staff only; everyone else gets a 404, like the other staff tabs.
+STAFF_DECISION_MESSAGES = {
+    'dismiss': 'Dismissed the reports on {title}. The event stays up.',
+    'unpublish': '{title} is unpublished and its reports are closed.',
+    'suspend': '{title} is unpublished and its host is suspended.',
+}
+
+
+@login_required
+@require_GET
+def show_reported_events(request):
+    from apps.accounts.views import get_account_shell_context
+    from apps.discovery.selectors import get_campus_timezone
+
+    from .moderation import count_open_reported_events, list_reported_events
+
+    if not request.user.is_staff:
+        raise Http404
+    tab = 'reviewed' if request.GET.get('tab') == 'reviewed' else 'open'
+    tz = get_campus_timezone()
+    context = {
+        **get_account_shell_context(request.user),
+        'active_nav': 'staff_analytics',
+        'staff_tab': 'reports',
+        'filter_query': '',
+        'tab': tab,
+        'events': list_reported_events(reviewed=tab == 'reviewed'),
+        'open_count': count_open_reported_events(),
+        'now': timezone.now(),
+    }
+    with timezone.override(tz):
+        return render(request, 'events/staff_reports.html', context)
+
+
+@login_required
+@require_POST
+def review_reported_event(request, event_id):
+    from .moderation import review_reported_events
+
+    if not request.user.is_staff:
+        raise Http404
+    decision = request.POST.get('decision', '')
+    event = Event.objects.filter(pk=event_id).only('title').first()
+    if event is None or decision not in STAFF_DECISION_MESSAGES:
+        raise Http404
+    result = review_reported_events(actor=request.user, event_ids=[event_id], decision=decision)
+    if result['reports']:
+        messages.success(request, STAFF_DECISION_MESSAGES[decision].format(title=event.title))
+    else:
+        messages.info(request, f'{event.title} has no open reports. Someone may have reviewed it already.')
+    return redirect('staff_reports')

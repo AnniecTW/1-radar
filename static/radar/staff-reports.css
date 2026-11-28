@@ -1,0 +1,41 @@
+/* Staff panel: reported events. Builds on account.css tokens and host.css (.host-header, .host-button, .status). */
+.report-tabs{display:flex;gap:8px;margin:4px 0 20px}
+.report-tabs a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:20px;background:var(--white);color:var(--body);font-weight:500}
+.report-tabs a.active{border-color:var(--navy);background:var(--navy);color:var(--white)}
+.report-tabs a.active .tab-count{background:rgba(255,255,255,.18);color:var(--white)}
+.report-tabs .tab-count{min-width:22px;padding:1px 7px;border-radius:11px;background:var(--cream);font-size:12.5px;text-align:center}
+
+.report-card{margin-bottom:16px;padding:20px 22px;border:1px solid var(--line);border-radius:18px;background:var(--white)}
+.report-card.reviewed{background:#fbf8f3}
+.report-card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 20px}
+.report-card-title{min-width:0;flex:1 1 320px}
+.report-card h2{margin:0;font:600 20px/1.25 'Outfit',sans-serif}
+.report-card h2 a{color:var(--navy)}
+.report-card h2 a:hover{color:var(--accent-text)}
+.report-meta{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+.report-count{margin:0;color:var(--muted);font-size:13.5px;white-space:nowrap}
+.report-count b{font:700 26px 'Outfit',sans-serif;color:var(--error);margin-right:4px}
+
+.reason-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.reason-chips li{padding:5px 12px;border-radius:14px;background:#fce7e3;color:var(--error);font-size:13px;font-weight:600}
+
+.report-list{margin:14px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.report-list li{display:grid;grid-template-columns:118px 190px minmax(0,1fr);gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.report-when{color:var(--muted)}
+.report-reason{font-weight:600;color:var(--ink)}
+.report-list q{color:var(--body);overflow-wrap:anywhere}
+.report-none{color:var(--muted);font-style:italic}
+
+.report-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+.report-actions form{margin:0}
+.text-danger{min-height:42px;padding:0 8px;border:0;background:transparent;color:var(--error);font:600 14px 'DM Sans',sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.text-danger:hover{color:#7d1c0a}
+.report-decision{margin:14px 0 0;color:var(--muted);font-size:14px}
+.report-decision b{color:var(--ink)}
+.report-empty{padding:28px 0}
+
+@media(max-width:700px){
+  .report-card{padding:16px}
+  .report-list li{grid-template-columns:1fr;gap:2px}
+  .report-actions .host-button{flex:1}
+}

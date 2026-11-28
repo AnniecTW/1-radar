@@ -2,3 +2,21 @@
 
 .hero-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}.hero-buttons .engage-btn{min-height:38px;padding:0 13px;font-size:13px}.host-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.host-follow{margin-left:6px}.host-follow .engage-btn{min-height:34px;padding:0 13px;font-size:13px}
 .host-link{color:inherit;text-decoration:none}.host-link:hover,.host-link:focus-visible{color:#c2410c;text-decoration:underline}
+
+/* Report this event (FR-77): a quiet link under the description that opens a short form. */
+.report-event{margin-top:32px;padding-top:16px;border-top:1px solid #e8e0d7;font-size:14px;color:#596577}
+.report-event summary,.report-link{display:inline-block;color:#596577;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.report-event summary{list-style:none}.report-event summary::-webkit-details-marker{display:none}
+.report-event summary:hover,.report-link:hover{color:#a3260f}
+.report-event form{max-width:560px;margin-top:14px;padding:18px;background:#fffdf9;border:1px solid #eee6dc;border-radius:16px}
+.report-event fieldset{margin:0;padding:0;border:0;display:grid;gap:10px}
+.report-event legend{margin-bottom:10px;font:600 16px 'Outfit',sans-serif;color:#102a4c}
+.report-event fieldset label{display:flex;align-items:center;gap:10px;color:#18293d;cursor:pointer}
+.report-event input[type=radio]{width:18px;height:18px;margin:0;accent-color:#102a4c}
+.report-details{display:grid;gap:6px;margin-top:16px;color:#18293d;font-weight:600}
+.report-details textarea{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid #ddd0c3;border-radius:12px;background:#fff;font:400 14px 'DM Sans',sans-serif;color:#18293d;resize:vertical}
+.report-note{margin:10px 0 0;font-size:13px}
+.report-actions{display:flex;justify-content:flex-end;margin-top:12px}
+.report-actions button{min-height:42px;padding:0 20px;border:0;border-radius:21px;background:#102a4c;color:#fff;font:600 14px 'DM Sans',sans-serif;cursor:pointer}
+.report-actions button:hover{background:#1c3b63}
+.report-done{margin:0;padding:12px 16px;border-radius:12px;background:#e2eee6;color:#1e5636;font-weight:600}

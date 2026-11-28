@@ -42,10 +42,24 @@ def describe_notification(notification: Notification) -> dict:
             detail = f"Your role is {payload['role']}."
     elif notification.type == Type.FOLLOWED_ORG_NEW_EVENT:
         headline = f'{org_name} posted a new event: {title}'
+    elif notification.type == Type.REPORT_REVIEWED:
+        headline = f'We reviewed your report on {title}'
+        if payload.get('decision') == 'actioned':
+            detail = 'We took the event down. Thanks for letting us know.'
+        else:
+            detail = "We didn't find a problem, so the event stays up. Thanks for letting us know."
+    elif notification.type == Type.EVENT_REPORTED:
+        headline = f'New report to review: {title}'
+        if payload.get('reason'):
+            detail = f"Reason: {payload['reason']}."
     else:
         headline = notification.get_type_display()
 
-    if event:
+    if notification.type == Type.EVENT_REPORTED:
+        url = reverse('staff_reports')
+    elif notification.type == Type.REPORT_REVIEWED and payload.get('decision') == 'actioned':
+        url = reverse('list_notifications')  # The event page is gone once it's unpublished.
+    elif event:
         url = reverse('event_detail', args=[event.slug])
     elif organization:
         url = reverse('show_organization_profile', args=[organization.slug])

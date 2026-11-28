@@ -112,23 +112,41 @@ def cancel_event(*, actor, event_id, reason=''):
     return event
 
 
-@transaction.atomic
-def report_event(*, actor, event_id, reason, details=''):
-    if not getattr(actor, 'is_authenticated', False):
-        from django.core.exceptions import PermissionDenied
+# Reporting (FR-77). The host is never told who reported; platform admins review reports in the Django admin.
+REPORTS_PER_HOUR = 5
+MAX_REPORT_DETAILS = 1000
 
+
+def report_event(*, actor, event_id, reason, details=''):
+    """File a report. Raises PermissionDenied for guests and ValidationError for anything not allowed."""
+    from django.core.cache import cache
+    from django.core.exceptions import PermissionDenied
+
+    if not getattr(actor, 'is_authenticated', False):
         raise PermissionDenied('Sign in before reporting an event.')
-    event = Event.objects.select_for_update().get(pk=event_id)
-    if event.host_user_id == actor.pk:
-        raise ValidationError('You cannot report your own event.')
-    already_open = EventReport.objects.filter(
-        event=event, reported_by=actor, status=EventReport.Status.OPEN
-    ).exists()
-    if already_open:
-        raise ValidationError('You already have an open report for this event.')
-    report = EventReport(event=event, reported_by=actor, reason=reason, details=details)
-    report.full_clean()
-    report.save()
+    with transaction.atomic():
+        event = Event.objects.select_for_update(of=('self',)).select_related('organization').get(pk=event_id)
+        if event.status == Event.Status.DRAFT:
+            raise Event.DoesNotExist
+        if user_can_edit_event(actor, event) or event.host_user_id == actor.pk:
+            raise ValidationError('You cannot report your own event.')
+        if EventReport.objects.filter(event=event, reported_by=actor, status=EventReport.Status.OPEN).exists():
+            raise ValidationError('You already reported this event. Our team will review it.')
+        report = EventReport(event=event, reported_by=actor, reason=reason, details=details.strip()[:MAX_REPORT_DETAILS])
+        report.full_clean()  # Checks the reason before the report counts toward the hourly limit.
+        key = f'event-reports:{actor.pk}'
+        cache.add(key, 0, 60 * 60)
+        try:
+            count = cache.incr(key)
+        except ValueError:  # expired between add and incr
+            cache.set(key, 1, 60 * 60)
+            count = 1
+        if count > REPORTS_PER_HOUR:
+            raise ValidationError("You've sent several reports in the last hour. Please try again later.")
+        report.save()
+        from apps.notifications.services import notify_staff_of_report
+
+        notify_staff_of_report(report=report)
     return report
 
 

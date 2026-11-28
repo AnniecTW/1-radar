@@ -1,0 +1,59 @@
+{% extends 'accounts/app_base.html' %}{% load static %}
+{% block title %}Reported events{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=2"><link rel="stylesheet" href="{% static 'radar/search-dashboard.css' %}?v=2"><link rel="stylesheet" href="{% static 'radar/staff-reports.css' %}?v=1">{% endblock %}
+{% block content %}
+{% include 'search/_staff_tabs.html' %}
+<header class="host-header">
+  <div>
+    <p class="eyebrow">Staff only</p>
+    <h1>Reported events</h1>
+    <p class="host-lede">Events people reported. Review all reports on an event together: dismiss them if the event is fine, or unpublish it. Reporters stay anonymous, here and to the host.</p>
+  </div>
+</header>
+
+<nav class="report-tabs" aria-label="Report status">
+  <a href="?tab=open"{% if tab == 'open' %} class="active" aria-current="page"{% endif %}>Needs review <span class="tab-count">{{ open_count }}</span></a>
+  <a href="?tab=reviewed"{% if tab == 'reviewed' %} class="active" aria-current="page"{% endif %}>Reviewed</a>
+</nav>
+
+{% for event in events %}
+<article class="report-card{% if tab == 'reviewed' %} reviewed{% endif %}">
+  <header class="report-card-head">
+    <div class="report-card-title">
+      <h2><a href="{% url 'event_detail' event.slug %}" target="_blank" rel="noopener">{{ event.title }}</a></h2>
+      <p class="report-meta">
+        {% if event.organization %}{{ event.organization.name }}{% else %}{{ event.host_user.profile.display_name|default:event.host_user.username }} (individual host){% endif %}
+        · {{ event.start_at|date:"D, M j, g:i A" }}
+        · {% if event.status == 'published' %}<span class="status status-live">Published</span>{% elif event.status == 'draft' %}<span class="status status-draft">Unpublished</span>{% elif event.status == 'cancelled' %}<span class="status status-cancelled">Cancelled</span>{% else %}<span class="status status-ended">{{ event.get_status_display }}</span>{% endif %}
+        {% if not event.host_user.is_active %}· <span class="status status-cancelled">Host suspended</span>{% endif %}
+      </p>
+    </div>
+    <p class="report-count"><b>{{ event.report_count }}</b> report{{ event.report_count|pluralize }}</p>
+  </header>
+
+  <ul class="reason-chips" aria-label="Reasons">
+    {% for label, count in event.reason_counts %}<li>{{ label }}{% if count > 1 %} · {{ count }}{% endif %}</li>{% endfor %}
+  </ul>
+
+  <ol class="report-list">
+    {% for report in event.report_rows %}
+    <li><span class="report-when">{{ report.created_at|date:"M j, g:i A" }}</span><span class="report-reason">{{ report.reason_label }}</span>{% if report.details %}<q>{{ report.details }}</q>{% else %}<span class="report-none">No details given</span>{% endif %}</li>
+    {% endfor %}
+  </ol>
+
+  {% if tab == 'open' %}
+  <div class="report-actions">
+    <form method="post" action="{% url 'review_reported_event' event.pk %}">{% csrf_token %}<input type="hidden" name="decision" value="dismiss"><button class="host-button" type="submit">Dismiss</button></form>
+    <form method="post" action="{% url 'review_reported_event' event.pk %}">{% csrf_token %}<input type="hidden" name="decision" value="unpublish"><button class="host-button solid" type="submit">Unpublish event</button></form>
+    {% if event.host_user.is_active and not event.host_user.is_staff %}
+    <form method="post" action="{% url 'review_reported_event' event.pk %}" onsubmit="return confirm('Suspend this host? They will be signed out and unable to sign in, and this event will be unpublished.');">{% csrf_token %}<input type="hidden" name="decision" value="suspend"><button class="text-danger" type="submit">Unpublish and suspend host</button></form>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="report-decision"><b>{{ event.decision }}</b>{% if event.decided_by %} by {{ event.decided_by.profile.display_name|default:event.decided_by.username }}{% endif %}{% if event.decided_at %} · {{ event.decided_at|date:"M j, g:i A" }}{% endif %}</p>
+  {% endif %}
+</article>
+{% empty %}
+<p class="empty report-empty">{% if tab == 'open' %}No reports waiting. When someone reports an event, it shows up here.{% else %}No reviewed reports yet.{% endif %}</p>
+{% endfor %}
+{% endblock %}

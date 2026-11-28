@@ -89,6 +89,39 @@ def notify_followers_of_new_event(*, event, actor=None) -> int:
     return len(rows)
 
 
+def notify_staff_of_report(*, report) -> int:
+    """Tell platform admins an event needs review. Only the event's first open report alerts them, so an event
+    reported by many people sends one alert. In-app plus email; staff have no switch for these. Returns how many."""
+    from apps.accounts.models import User
+    from apps.events.models import EventReport
+
+    others_open = EventReport.objects.filter(event_id=report.event_id, status=EventReport.Status.OPEN).exclude(pk=report.pk)
+    if others_open.exists():
+        return 0
+    from apps.events.moderation import REASON_LABELS
+
+    payload = {'reason': str(REASON_LABELS.get(report.reason, report.reason))}
+    staff = User.objects.filter(is_staff=True, is_active=True).exclude(pk=report.reported_by_id)
+    rows = [Notification(user=user, type=Type.EVENT_REPORTED, event_id=report.event_id, payload=payload)
+            for user in staff]
+    Notification.objects.bulk_create(rows)
+    for row in rows:
+        row.event = report.event
+    send_after_commit([(row.user, row) for row in rows])
+    return len(rows)
+
+
+def notify_reporters_of_review(*, reports_by_event: dict, decision: str) -> int:
+    """Tell each person who reported an event what staff decided. `reports_by_event` maps an event to its
+    reporters' user ids; `decision` is 'actioned' or 'dismissed'. One in-app notification per person per event."""
+    rows = [
+        Notification(user_id=user_id, type=Type.REPORT_REVIEWED, event=event, payload={'decision': decision})
+        for event, user_ids in reports_by_event.items() for user_id in set(user_ids)
+    ]
+    Notification.objects.bulk_create(rows)
+    return len(rows)
+
+
 def mark_notification_read(*, user, notification_id: int) -> Notification:
     """Only the owner can mark a notification; anyone else gets DoesNotExist."""
     notification = Notification.objects.select_related('event', 'organization').get(pk=notification_id, user=user)

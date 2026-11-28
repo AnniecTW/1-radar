@@ -1,6 +1,6 @@
 from django.db.models import Count, F, Q, QuerySet
 
-from .models import Event
+from .models import Event, EventReport
 
 
 def filter_discoverable_events(queryset: QuerySet[Event]) -> QuerySet[Event]:
@@ -120,3 +120,10 @@ def get_my_events_summary(upcoming, past) -> dict:
         'upcoming_rsvps': sum(e.going_count for e in upcoming),
         'attendance_rate': round(checked_in * 100 / going) if going else None,
     }
+
+
+def has_open_report(user, event) -> bool:
+    """True when this user already reported the event and the report is still waiting for review."""
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    return EventReport.objects.filter(event=event, reported_by=user, status=EventReport.Status.OPEN).exists()
