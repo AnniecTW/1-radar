@@ -96,7 +96,7 @@
         <div class="row-copy">
           <div class="host-title"><h3>{% include 'events/my_events/_title.html' %}</h3>{% include 'events/my_events/_status.html' %}</div>
           <p>{% if event.start_at %}{{ event.start_at|date:"D, M j · g:i A" }}{% else %}No date yet{% endif %} · {% if event.venue or event.location_text %}{% include 'accounts/_event_place.html' %}{% else %}No location yet{% endif %}</p>
-          <p class="muted">{% if event.organization %}{{ event.organization.name }}{% else %}Hosted by you{% endif %}{% if event.status == 'draft' %} · Last edited {{ event.updated_at|timesince }} ago{% endif %}{% if event.status == 'cancelled' and event.cancel_reason %} · {{ event.cancel_reason }}{% endif %}</p>
+          <p class="muted">{% if event.organization %}{{ event.organization.name }}{% else %}Hosted by you{% endif %}{% if event.takedown.status == 'down' and event.takedown.review_note %} · Reviewer's note: {{ event.takedown.review_note }}{% endif %}{% if event.status == 'draft' %} · Last edited {{ event.updated_at|timesince }} ago{% endif %}{% if event.status == 'cancelled' and event.cancel_reason %} · {{ event.cancel_reason }}{% endif %}</p>
         </div>
         <div class="host-count">{% include 'events/my_events/_count.html' %}</div>
         <div class="host-actions">{% include 'events/my_events/_actions.html' %}</div>
