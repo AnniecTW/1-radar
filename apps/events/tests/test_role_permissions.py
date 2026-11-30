@@ -123,3 +123,133 @@ class RolePermissionTests(TestCase):
         published = publish_event(actor=self.admin, event_id=draft.pk)
         self.assertEqual(published.status, Event.Status.PUBLISHED)
         self.assertTrue(published.slug)
+
+
+class UnlistedAndStaffAssignmentViewTests(TestCase):
+    def setUp(self):
+        make = RolePermissionTests.make_user
+        self.owner = make('o@example.edu', campus=True)
+        self.admin = make('a@example.edu', campus=True)
+        self.staff = make('s@example.edu', campus=True)
+        self.outsider = make('x@example.edu', campus=True)
+        self.org = Organization.objects.create(
+            name='Chess Club', slug='chess-club', org_type=Organization.OrgType.RSO, created_by=self.owner
+        )
+        OrganizationMembership.objects.create(organization=self.org, user=self.admin, role='admin')
+        OrganizationMembership.objects.create(organization=self.org, user=self.staff, role='checkin_staff')
+        now = timezone.now()
+        self.event = Event.objects.create(
+            slug='chess-night', title='Chess Night', host_user=self.owner, organization=self.org,
+            start_at=now + timedelta(days=1), end_at=now + timedelta(days=1, hours=2),
+            location_text='Hall', location=Point(-88.2272, 40.1020, srid=4326),
+            status=Event.Status.PUBLISHED, visibility=Event.Visibility.UNLISTED,
+        )
+
+    def test_unlisted_event_opens_by_link_with_noindex(self):
+        response = self.client.get('/events/chess-night/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['X-Robots-Tag'], 'noindex, nofollow')
+
+    def test_public_event_has_no_noindex_header(self):
+        self.event.visibility = Event.Visibility.PUBLIC
+        self.event.save()
+        self.assertNotIn('X-Robots-Tag', self.client.get('/events/chess-night/'))
+
+    def test_unlisted_draft_is_hidden_from_everyone_but_hosts(self):
+        self.event.status = Event.Status.DRAFT
+        self.event.save()
+        self.assertEqual(self.client.get('/events/chess-night/').status_code, 404)
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get('/events/chess-night/').status_code, 404)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get('/events/chess-night/').status_code, 200)
+
+    def test_admin_assigns_and_removes_staff(self):
+        url = f'/events/{self.event.pk}/checkin-staff/'
+        self.client.force_login(self.admin)
+        self.client.post(url, {'action': 'assign', 'user_id': self.staff.pk})
+        self.assertTrue(EventCheckInStaff.objects.filter(event=self.event, user=self.staff).exists())
+        self.client.post(url, {'action': 'remove', 'user_id': self.staff.pk})
+        self.assertFalse(EventCheckInStaff.objects.filter(event=self.event, user=self.staff).exists())
+
+    def test_staff_and_outsiders_cannot_assign(self):
+        url = f'/events/{self.event.pk}/checkin-staff/'
+        for user in (self.staff, self.outsider):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post(url, {'action': 'assign', 'user_id': self.staff.pk}).status_code, 404)
+        self.assertFalse(EventCheckInStaff.objects.filter(event=self.event).exists())
+
+    def test_non_staff_member_cannot_be_assigned(self):
+        self.client.force_login(self.owner)
+        self.client.post(f'/events/{self.event.pk}/checkin-staff/', {'action': 'assign', 'user_id': self.admin.pk})
+        self.assertFalse(EventCheckInStaff.objects.filter(event=self.event).exists())
+
+    def test_hosts_see_unlisted_banner_but_visitors_do_not(self):
+        self.assertNotContains(self.client.get('/events/chess-night/'), 'hidden from the feed')
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get('/events/chess-night/'), 'hidden from the feed')
+
+    def test_public_event_shows_no_unlisted_banner(self):
+        self.event.visibility = Event.Visibility.PUBLIC
+        self.event.save()
+        self.client.force_login(self.admin)
+        self.assertNotContains(self.client.get('/events/chess-night/'), 'hidden from the feed')
+
+    def test_edit_page_lists_staff_for_admin_only(self):
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(f'/events/{self.event.pk}/edit/'), 'Check-in staff')
+
+
+class DuplicateAndDeleteDraftTests(TestCase):
+    def setUp(self):
+        make = RolePermissionTests.make_user
+        self.owner = make('do@example.edu', campus=True)
+        self.admin = make('da@example.edu', campus=True)
+        self.staff = make('ds@example.edu', campus=True)
+        self.org = Organization.objects.create(
+            name='Go Club', slug='go-club', org_type=Organization.OrgType.RSO, created_by=self.owner
+        )
+        OrganizationMembership.objects.create(organization=self.org, user=self.admin, role='admin')
+        OrganizationMembership.objects.create(organization=self.org, user=self.staff, role='checkin_staff')
+        now = timezone.now()
+        self.event = Event.objects.create(
+            slug='go-night', title='Go Night', host_user=self.owner, organization=self.org,
+            start_at=now + timedelta(days=1), end_at=now + timedelta(days=1, hours=2), location_text='Hall',
+            location=Point(-88.2272, 40.1020, srid=4326), status=Event.Status.PUBLISHED, capacity=20,
+            description='Play Go.',
+        )
+
+    def test_admin_duplicates_into_dateless_draft(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(f'/events/{self.event.pk}/duplicate/')
+        copy = Event.objects.exclude(pk=self.event.pk).get()
+        self.assertRedirects(response, f'/events/{copy.pk}/edit/')
+        self.assertEqual(copy.status, Event.Status.DRAFT)
+        self.assertEqual(copy.title, 'Copy of Go Night')
+        self.assertEqual((copy.description, copy.capacity, copy.organization), ('Play Go.', 20, self.org))
+        self.assertEqual(copy.host_user, self.admin)
+        self.assertIsNone(copy.start_at)
+        self.assertIsNone(copy.slug)
+
+    def test_staff_cannot_duplicate(self):
+        self.client.force_login(self.staff)
+        self.client.post(f'/events/{self.event.pk}/duplicate/')
+        self.assertEqual(Event.objects.count(), 1)
+
+    def test_delete_draft_removes_it(self):
+        draft = Event.objects.create(title='Draft', host_user=self.owner, organization=self.org)
+        self.client.force_login(self.admin)
+        self.client.post(f'/events/{draft.pk}/delete-draft/')
+        self.assertFalse(Event.objects.filter(pk=draft.pk).exists())
+
+    def test_published_event_cannot_be_deleted(self):
+        self.client.force_login(self.owner)
+        self.client.post(f'/events/{self.event.pk}/delete-draft/')
+        self.assertTrue(Event.objects.filter(pk=self.event.pk).exists())
+
+    def test_staff_cannot_delete_a_draft(self):
+        draft = Event.objects.create(title='Draft', host_user=self.owner, organization=self.org)
+        self.client.force_login(self.staff)
+        self.client.post(f'/events/{draft.pk}/delete-draft/')
+        self.assertTrue(Event.objects.filter(pk=draft.pk).exists())
+

@@ -9,7 +9,7 @@ from apps.notifications.models import Notification
 from apps.notifications.services import notify, notify_followers_of_new_event
 from apps.rsvps.models import RSVP, Ticket
 
-from .models import Event, EventCheckInStaff, EventReport
+from .models import Event, EventCheckInStaff, EventInterest, EventReport
 from .permissions import user_can_edit_event
 
 
@@ -222,3 +222,47 @@ def save_event_from_form(*, actor, event=None, organization=None, fields, capaci
             notify(user=rsvp.user, event=event, type=Notification.Type.EVENT_UPDATED,
                    payload={'changed': 'time or place'})
     return event
+
+
+# Fields a duplicate starts with. Dates, slug, status and counts are never copied.
+DUPLICATE_FIELDS = (
+    'description', 'venue', 'location_text', 'location', 'cover_image', 'visibility', 'capacity',
+    'rsvp_required', 'waitlist_enabled', 'is_free', 'price_text', 'external_url', 'contact_info',
+)
+
+
+@transaction.atomic
+def duplicate_event(*, actor, event_id):
+    """FR-22: copy an event into a new draft with no dates, so the host picks the new time."""
+    event = Event.objects.select_related('organization').get(pk=event_id)
+    if not user_can_edit_event(actor, event):
+        from django.core.exceptions import PermissionDenied
+
+        raise PermissionDenied('You cannot duplicate this event.')
+    copy = Event.objects.create(
+        host_user=actor,
+        organization=event.organization,
+        title=f'Copy of {event.title}'[:150],
+        status=Event.Status.DRAFT,
+        **{field: getattr(event, field) for field in DUPLICATE_FIELDS},
+    )
+    EventInterest.objects.bulk_create(
+        EventInterest(event=copy, interest_id=interest_id)
+        for interest_id in EventInterest.objects.filter(event=event).values_list('interest_id', flat=True)
+    )
+    return copy
+
+
+@transaction.atomic
+def delete_draft_event(*, actor, event_id):
+    """FR-75: a draft was never public, so it can be removed for good. Published events are cancelled instead."""
+    event = Event.objects.select_for_update(of=('self',)).select_related('organization').get(pk=event_id)
+    if not user_can_edit_event(actor, event):
+        from django.core.exceptions import PermissionDenied
+
+        raise PermissionDenied('You cannot delete this event.')
+    if event.status != Event.Status.DRAFT:
+        raise ValidationError('Only a draft can be deleted. Cancel a published event instead.')
+    title = event.title
+    event.delete()
+    return title

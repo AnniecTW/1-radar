@@ -1,5 +1,7 @@
 from django.db.models import Count, F, Q, QuerySet
 
+from apps.organizations.models import OrganizationMembership
+
 from .models import Event, EventReport
 
 
@@ -127,3 +129,15 @@ def has_open_report(user, event) -> bool:
     if not getattr(user, 'is_authenticated', False):
         return False
     return EventReport.objects.filter(event=event, reported_by=user, status=EventReport.Status.OPEN).exists()
+
+
+def list_checkin_staff_options(event: Event) -> dict:
+    """The organization's Check-in Staff, split into those assigned to this event and those still available."""
+    members = OrganizationMembership.objects.filter(
+        organization_id=event.organization_id, role=OrganizationMembership.Role.CHECKIN_STAFF
+    ).select_related('user__profile').order_by('user__email')
+    assigned_ids = set(event.checkin_staff_assignments.values_list('user_id', flat=True))
+    return {
+        'assigned': [m.user for m in members if m.user_id in assigned_ids],
+        'available': [m.user for m in members if m.user_id not in assigned_ids],
+    }

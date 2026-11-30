@@ -18,3 +18,9 @@
     </form>
   </details>
 {% endif %}
+{% if event.can_manage and event.status != 'draft' %}
+  <form method="post" action="{% url 'duplicate_hosted_event' event.pk %}">{% csrf_token %}<button class="host-link" type="submit">Duplicate</button></form>
+{% endif %}
+{% if event.can_manage and event.status == 'draft' %}
+  <form method="post" action="{% url 'delete_hosted_draft' event.pk %}" onsubmit="return confirm('Delete this draft? This cannot be undone.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="host-danger" type="submit">Delete draft</button></form>
+{% endif %}

@@ -15,16 +15,27 @@ from apps.analytics.permissions import user_can_export_attendees, user_can_view_
 
 from .forms import VISIBILITY_NOTES, EventForm
 from .models import Event, EventReport
-from .permissions import user_can_edit_event
+from .permissions import user_can_assign_checkin_staff, user_can_edit_event
 from .selectors import (
     MY_EVENT_TABS,
     get_missing_publish_fields,
     get_my_events_summary,
     has_open_report,
+    list_checkin_staff_options,
     list_host_organizations,
     list_my_events,
 )
-from .services import MAX_REPORT_DETAILS, cancel_event, publish_event, report_event, save_event_from_form
+from .services import (
+    MAX_REPORT_DETAILS,
+    assign_checkin_staff,
+    cancel_event,
+    delete_draft_event,
+    duplicate_event,
+    publish_event,
+    remove_checkin_staff_assignment,
+    report_event,
+    save_event_from_form,
+)
 
 MAX_CANCEL_REASON_LENGTH = 500
 logger = logging.getLogger(__name__)
@@ -34,10 +45,9 @@ def show_event_detail(request, slug):
     event = Event.objects.select_related('organization', 'venue', 'host_user').prefetch_related('interests').filter(slug=slug).first()
     if event is None:
         raise Http404
-    if event.visibility == Event.Visibility.UNLISTED:
-        pass
-    elif event.status == Event.Status.DRAFT:
-        if not request.user.is_authenticated or not (request.user == event.host_user or request.user.is_staff):
+    # FR-73: drafts are visible only to their hosts (and platform staff), whatever the visibility setting.
+    if event.status == Event.Status.DRAFT:
+        if not request.user.is_authenticated or not (user_can_edit_event(request.user, event) or request.user.is_staff):
             raise Http404
     elif event.status not in (Event.Status.PUBLISHED, Event.Status.CANCELLED, Event.Status.COMPLETED):
         raise Http404
@@ -54,12 +64,16 @@ def show_event_detail(request, slug):
         interested=Count('id',filter=Q(status='interested')),
     )
     can_edit = user_can_edit_event(request.user, event)
-    return render(request,'events/detail.html',{'event':event,'going_count':counts['going'],
+    response = render(request,'events/detail.html',{'event':event,'going_count':counts['going'],
         'interested_count':counts['interested'],'now':timezone.now(),
         # FR-77: anyone but the event's own hosts can report it; drafts are only seen by their hosts.
+        'can_edit': can_edit,
         'can_report': event.status != Event.Status.DRAFT and not can_edit and request.user != event.host_user,
         'has_reported': has_open_report(request.user, event),
         'report_reasons': REPORT_REASONS, 'max_report_details': MAX_REPORT_DETAILS})
+    if event.visibility == Event.Visibility.UNLISTED:
+        response['X-Robots-Tag'] = 'noindex, nofollow'  # FR-72: link-only events stay out of search engines.
+    return response
 
 
 REPORT_REASONS = [
@@ -212,6 +226,36 @@ def publish_draft_event(request, event_id):
         messages.error(request, 'Not ready to publish: ' + ' '.join(error.messages))
     else:
         messages.success(request, f'{event.title} is live on the feed and map.')
+    return _back_to_my_events(request)
+
+
+@login_required
+@require_POST
+def duplicate_hosted_event(request, event_id):
+    try:
+        copy = duplicate_event(actor=request.user, event_id=event_id)
+    except Event.DoesNotExist:
+        raise Http404
+    except PermissionDenied:
+        messages.error(request, "You can't duplicate this event.")
+        return _back_to_my_events(request)
+    messages.success(request, 'Draft created. Pick the new date and time, then publish.')
+    return redirect('edit_event', event_id=copy.pk)
+
+
+@login_required
+@require_POST
+def delete_hosted_draft(request, event_id):
+    try:
+        title = delete_draft_event(actor=request.user, event_id=event_id)
+    except Event.DoesNotExist:
+        raise Http404
+    except PermissionDenied:
+        messages.error(request, "You can't delete this event.")
+    except ValidationError as error:
+        messages.error(request, ' '.join(error.messages))
+    else:
+        messages.success(request, f'Draft "{title or "Untitled"}" deleted.')
     return _back_to_my_events(request)
 
 
@@ -443,6 +487,9 @@ def _event_form_page(request, event):
             for venue in form.fields['venue'].queryset if venue.location
         },
     })
+    if event and user_can_assign_checkin_staff(request.user, event):
+        context['can_assign_staff'] = True
+        context['checkin_staff'] = list_checkin_staff_options(event)
     with timezone.override(tz):
         return render(request, 'events/event_form.html', context)
 
@@ -519,3 +566,24 @@ def review_reported_event(request, event_id):
     else:
         messages.info(request, f'{event.title} has no open reports. Someone may have reviewed it already.')
     return redirect('staff_reports')
+
+
+@require_POST
+@login_required
+def update_checkin_staff(request, event_id):
+    """FR-80: an Owner or Admin assigns or removes Check-in Staff on the event's edit page."""
+    event = Event.objects.select_related('organization').filter(pk=event_id).first()
+    if event is None or not user_can_assign_checkin_staff(request.user, event):
+        raise Http404
+    action = request.POST.get('action')
+    try:
+        user_id = int(request.POST.get('user_id', ''))
+        if action == 'remove':
+            remove_checkin_staff_assignment(actor=request.user, event_id=event_id, user_id=user_id)
+            messages.success(request, 'Check-in staff removed from this event.')
+        else:
+            assign_checkin_staff(actor=request.user, event_id=event_id, user_id=user_id)
+            messages.success(request, 'Check-in staff assigned to this event.')
+    except (ValueError, ValidationError) as error:
+        messages.error(request, ' '.join(error.messages) if hasattr(error, 'messages') else 'Choose a staff member.')
+    return redirect('edit_event', event_id=event_id)

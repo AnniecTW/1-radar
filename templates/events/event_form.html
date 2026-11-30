@@ -198,6 +198,27 @@
   </div>
 </form>
 
+{% if can_assign_staff %}
+<section class="form-section" id="checkin-staff">
+  <h2>Check-in staff</h2>
+  <p class="field-help">Assigned staff can check in attendees for this event only. Add people as Check-in staff on the organization's members page first.</p>
+  <ul>
+    {% for person in checkin_staff.assigned %}
+      <li>{{ person.profile.display_name|default:person.email }}
+        <form method="post" action="{% url 'update_checkin_staff' event.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="user_id" value="{{ person.pk }}"><button class="host-link" type="submit">Remove</button></form>
+      </li>
+    {% empty %}<li>No one is assigned yet.</li>{% endfor %}
+  </ul>
+  {% if checkin_staff.available %}
+  <form method="post" action="{% url 'update_checkin_staff' event.pk %}">{% csrf_token %}<input type="hidden" name="action" value="assign">
+    <label for="staff-user">Assign staff</label>
+    <select name="user_id" id="staff-user">{% for person in checkin_staff.available %}<option value="{{ person.pk }}">{{ person.profile.display_name|default:person.email }}</option>{% endfor %}</select>
+    <button class="host-button" type="submit">Assign</button>
+  </form>
+  {% elif not checkin_staff.assigned %}<p class="field-help">This organization has no Check-in staff members yet.</p>{% endif %}
+</section>
+{% endif %}
+
 {{ verified_slugs|json_script:"verified-slugs" }}
 {{ venue_points|json_script:"venue-points" }}
 {{ map_center|json_script:"map-center" }}
