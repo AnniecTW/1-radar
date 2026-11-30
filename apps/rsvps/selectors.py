@@ -27,6 +27,7 @@ def list_past_rsvps(user, now: datetime) -> QuerySet[RSVP]:
     checked_in = CheckIn.objects.filter(user=user, event=OuterRef('event'))
     return (
         RSVP.objects.filter(user=user, status=RSVP.Status.GOING, event__end_at__lte=now)
+        .exclude(event__status=Event.Status.DRAFT)  # Taken down by staff.
         .select_related('event', 'event__organization', 'event__venue')
         .annotate(attended=Exists(checked_in))
         .order_by('-event__start_at')
