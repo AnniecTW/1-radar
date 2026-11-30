@@ -11,6 +11,7 @@ from apps.rsvps.models import RSVP, Ticket
 
 from .models import Event, EventCheckInStaff, EventInterest, EventReport
 from .permissions import user_can_edit_event
+from .takedowns import get_open_takedown, remove_draft, require_not_in_review
 
 
 def _unique_event_slug(event):
@@ -47,7 +48,8 @@ def update_event(*, actor, event_id, changes):
         from django.core.exceptions import PermissionDenied
 
         raise PermissionDenied('You cannot edit this event.')
-    protected_fields = {'id', 'host_user', 'organization', 'status', 'capacity', 'published_at'}
+    require_not_in_review(event)
+    protected_fields = {'id', 'host_user', 'organization', 'status', 'capacity', 'published_at', 'deleted_at'}
     if protected_fields.intersection(changes):
         raise ValidationError('Use a dedicated service to change protected event fields.')
     for field, value in changes.items():
@@ -154,16 +156,14 @@ def publish_event(*, actor, event_id):
     """Validate a draft, generate its public slug, and publish it atomically."""
     with transaction.atomic():
         event = Event.objects.select_for_update(of=('self',)).select_related('organization', 'venue').get(pk=event_id)
-        if event.organization_id:
-            allowed = user_can_manage_events(actor, event.organization)
-        else:
-            allowed = actor.is_authenticated and event.host_user_id == actor.pk
-        if not allowed:
+        if not user_can_edit_event(actor, event):
             from django.core.exceptions import PermissionDenied
 
             raise PermissionDenied('You cannot publish this event.')
         if event.status != Event.Status.DRAFT:
             raise ValidationError('Only a draft event can be published.')
+        if get_open_takedown(event):
+            raise ValidationError('Our team took this event down. Edit it, then submit it for review.')
 
         if not event.slug:
             event.slug = _unique_event_slug(event)
@@ -239,6 +239,8 @@ def duplicate_event(*, actor, event_id):
         from django.core.exceptions import PermissionDenied
 
         raise PermissionDenied('You cannot duplicate this event.')
+    if get_open_takedown(event):  # Or the copy could be published without a review.
+        raise ValidationError("This event was taken down, so it can't be duplicated.")
     copy = Event.objects.create(
         host_user=actor,
         organization=event.organization,
@@ -255,7 +257,8 @@ def duplicate_event(*, actor, event_id):
 
 @transaction.atomic
 def delete_draft_event(*, actor, event_id):
-    """FR-75: a draft was never public, so it can be removed for good. Published events are cancelled instead."""
+    """FR-75: delete a draft. One that was once public is only hidden (see remove_draft). Published events are
+    cancelled instead."""
     event = Event.objects.select_for_update(of=('self',)).select_related('organization').get(pk=event_id)
     if not user_can_edit_event(actor, event):
         from django.core.exceptions import PermissionDenied
@@ -264,5 +267,5 @@ def delete_draft_event(*, actor, event_id):
     if event.status != Event.Status.DRAFT:
         raise ValidationError('Only a draft can be deleted. Cancel a published event instead.')
     title = event.title
-    event.delete()
+    remove_draft(event)
     return title

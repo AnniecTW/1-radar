@@ -13,6 +13,7 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from apps.discovery.models import RecommendationImpression
 from apps.engagement.models import EventLike, EventOutboundClick, EventSave, EventView
 from apps.events.models import Event, EventCheckInStaff
+from apps.events.takedowns import remove_draft
 from apps.flyers.models import FlyerUpload
 from apps.interests.models import UserInterest
 from apps.interests.services import save_interests_from_preferences
@@ -281,8 +282,10 @@ def delete_account(*, user: User, password: str) -> None:
         for model in (EventLike, EventSave, UserInterest, Notification, RecommendationImpression, EventCheckInStaff):
             model.objects.filter(user=user).delete()
         FlyerUpload.objects.filter(uploaded_by=user).delete()
-        # Drafts have no attendees and no one else can see them.
-        Event.objects.filter(host_user=user, status=Event.Status.DRAFT, organization__isnull=True).delete()
+        # Drafts go too. Ones that were once public (taken down by staff) are hidden, so their records are kept.
+        for draft in Event.objects.filter(host_user=user, status=Event.Status.DRAFT, organization__isnull=True,
+                                          deleted_at__isnull=True):
+            remove_draft(draft)
         # Keep the counts, drop the link to a person.
         for model in (EventView, EventOutboundClick, SearchQueryLog):
             model.objects.filter(user=user).update(user=None)
