@@ -29,6 +29,7 @@
         <button class="rsvp-outline navy" type="submit" name="action" value="rsvp">Interested</button>
       {% elif state == 'going' %}
         <span class="rsvp-chip going">✓ Going</span>
+        <a class="rsvp-text" href="{% url 'event_ticket' event.pk %}">View ticket</a>
         <button class="rsvp-text" type="submit" name="action" value="cancel">Cancel RSVP</button>
       {% elif state == 'waitlisted' %}
         <span class="rsvp-chip waitlisted">Waitlist{% if position %} #{{ position }}{% endif %}</span>

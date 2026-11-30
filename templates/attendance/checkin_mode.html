@@ -1,0 +1,64 @@
+{% extends 'accounts/app_base.html' %}{% load static %}
+{% block title %}Check in · {{ event.title }}{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'radar/checkin.css' %}">
+{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{% url 'my_events' %}">My Events</a><span aria-hidden="true">›</span><span>{{ event.title }}</span></nav>
+
+<header class="host-header">
+  <div>
+    <h1>Check-in mode</h1>
+    <p class="host-lede">{{ event.title }} · {{ event.start_at|date:"D, M j · g:i A" }}</p>
+  </div>
+  <p class="checkin-counter" aria-live="polite"><b id="checkin-count">{{ counts.checked_in }}</b> / <span id="going-count">{{ counts.going }}</span> checked in</p>
+</header>
+
+{% if not checkin_open %}
+  <p class="empty">Check-in isn't available for this event. It must be published, free and require an RSVP.</p>
+{% else %}
+<section class="host-section" aria-labelledby="scan-heading">
+  <h2 id="scan-heading">Scan a ticket</h2>
+  <div class="scanner" id="scanner" data-scan-url="{% url 'checkin_scan' event.pk %}">
+    {% csrf_token %}
+    <video id="scan-video" playsinline muted aria-label="Camera view for scanning ticket QR codes"></video>
+    <canvas id="scan-canvas" hidden></canvas>
+    <div class="scan-result" id="scan-result" role="status" aria-live="assertive" hidden></div>
+  </div>
+  <p class="hint" id="scan-hint">Point the camera at the attendee's ticket QR code.</p>
+  <button class="host-button solid" type="button" id="scan-start">Start camera</button>
+</section>
+
+<section class="host-section" aria-labelledby="manual-heading">
+  <h2 id="manual-heading">Manual check-in</h2>
+  <p class="hint">Use this when a phone is dead or the QR code won't scan.</p>
+  <form class="manual-search" method="get" role="search">
+    <label class="visually-hidden" for="attendee-q">Search attendees by name or email</label>
+    <input id="attendee-q" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Search by name or email">
+    <button class="host-button" type="submit">Search</button>
+  </form>
+  <ul class="attendee-list">
+    {% for rsvp in attendees %}
+      <li>
+        <div><b>{{ rsvp.attendee_name|default:rsvp.user.username }}</b><span class="muted">{{ rsvp.user.email }}</span></div>
+        {% if rsvp.checked_in_at %}
+          <span class="status status-live">Checked in {{ rsvp.checked_in_at|date:"g:i A" }}</span>
+        {% else %}
+          <form method="post" action="{% url 'checkin_manual' event.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="attendee_id" value="{{ rsvp.user_id }}">
+            <input type="hidden" name="q" value="{{ query }}">
+            <button class="host-button" type="submit">Check in</button>
+          </form>
+        {% endif %}
+      </li>
+    {% empty %}
+      <li class="empty">{% if query %}No attendees match “{{ query }}”.{% else %}Nobody has RSVP'd yet.{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script src="{% static 'radar/checkin.js' %}"></script>
+{% endif %}
+{% endblock %}

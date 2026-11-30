@@ -1,0 +1,14 @@
+/* Check-in mode. Builds on host.css. */
+.checkin-counter{font-size:20px;color:var(--body)}
+.checkin-counter b{font-size:34px;font-weight:700;color:var(--ink)}
+.scanner{position:relative;max-width:420px;aspect-ratio:1;margin:12px 0;border-radius:16px;overflow:hidden;background:#111}
+.scanner video{width:100%;height:100%;object-fit:cover}
+.scan-result{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:24px;font-weight:700;color:#fff}
+.scan-result[hidden]{display:none}
+.scan-result.ok{background:#1b7f3b}
+.scan-result.fail{background:#b3261e}
+.manual-search{display:flex;gap:10px;margin:12px 0}
+.manual-search input{flex:1;min-height:44px;padding:0 14px;border:1.5px solid #cdbfb2;border-radius:22px;font:inherit}
+.attendee-list{list-style:none;padding:0;margin:0}
+.attendee-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.attendee-list li div{display:flex;flex-direction:column}

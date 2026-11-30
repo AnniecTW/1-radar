@@ -1,8 +1,9 @@
 from datetime import datetime
 
-from django.db.models import Count
+from django.db.models import Count, F, OuterRef, Q, Subquery
 
 from apps.interests.models import Interest
+from apps.rsvps.models import RSVP
 from apps.rsvps.selectors import list_past_rsvps
 
 from .models import CheckIn
@@ -37,3 +38,30 @@ def get_semester_attendance(user, now: datetime) -> dict:
         'percent': round(attended / total * 100) if total else 0,
         'top_interests': list(top_interests),
     }
+
+
+def get_checkin_counts(event) -> dict:
+    """The live "84 / 120 checked in" counter."""
+    return {
+        'checked_in': CheckIn.objects.filter(event=event).count(),
+        'going': RSVP.objects.filter(event=event, status=RSVP.Status.GOING).count(),
+    }
+
+
+def list_checkin_attendees(event, query: str = ''):
+    """Going attendees (name, email, checked-in time) for manual check-in, matched on name or email."""
+    checked_in_at = CheckIn.objects.filter(event=event, user=OuterRef('user')).values('checked_in_at')[:1]
+    rsvps = (
+        RSVP.objects.filter(event=event, status=RSVP.Status.GOING)
+        .select_related('user')
+        .annotate(checked_in_at=Subquery(checked_in_at), attendee_name=F('user__profile__display_name'))
+        .order_by('user__email')
+    )
+    query = query.strip()
+    if query:
+        rsvps = rsvps.filter(
+            Q(user__email__icontains=query)
+            | Q(user__username__icontains=query)
+            | Q(user__profile__display_name__icontains=query)
+        )
+    return rsvps

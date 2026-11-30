@@ -12,6 +12,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.analytics.permissions import user_can_export_attendees, user_can_view_analytics
+from apps.attendance.permissions import user_can_check_in_attendees
 
 from .forms import VISIBILITY_NOTES, EventForm
 from .models import Event, EventReport
@@ -109,6 +110,7 @@ def _decorate_hosted_event(event, user, now, tz):
     event.can_manage = user_can_edit_event(user, event)
     event.can_view_analytics = user_can_view_analytics(user, event)
     event.can_export = user_can_export_attendees(user, event)
+    event.can_check_in = user_can_check_in_attendees(user, event)
     if event.status == Event.Status.DRAFT:
         event.missing_fields = get_missing_publish_fields(event)
     if event.capacity and event.going_count:

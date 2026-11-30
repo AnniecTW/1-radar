@@ -1,3 +1,4 @@
+{% if event.can_check_in and event.status == 'published' and event.end_at > now and event.rsvp_required and event.is_free %}<a href="{% url 'checkin_mode' event.pk %}">Check in</a>{% endif %}
 {% if event.can_view_analytics and event.status != 'draft' %}<a href="{% url 'event_analytics' event.pk %}">Analytics</a>{% endif %}
 {% if past and event.can_export and event.status != 'cancelled' and event.rsvp_required and event.is_free %}<a href="{% url 'export_attendee_csv' event.pk %}">Export CSV</a>{% endif %}
 {% if event.can_manage and event.status == 'draft' %}<a href="{% url 'edit_event' event.pk %}">Continue editing</a>

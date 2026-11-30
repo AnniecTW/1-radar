@@ -1,0 +1,20 @@
+{% extends 'accounts/app_base.html' %}{% load static %}
+{% block title %}Ticket · {{ event.title }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/ticket.css' %}">{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{% url 'profile' %}">Profile</a><span aria-hidden="true">›</span><span>My ticket</span></nav>
+<article class="ticket">
+  <h1>{{ event.title }}</h1>
+  <p class="ticket-when">{{ event.start_at|date:"D, M j · g:i A" }}{% if event.organization %} · {{ event.organization.name }}{% endif %}</p>
+  <p class="ticket-who">{{ display_name }}</p>
+  {% if event.status == 'cancelled' or ticket.status == 'void' %}
+    <p class="ticket-state fail">This ticket is no longer valid.</p>
+  {% elif ticket.status == 'used' %}
+    <p class="ticket-state ok">Checked in{% if ticket.used_at %} at {{ ticket.used_at|date:"g:i A" }}{% endif %}</p>
+  {% else %}
+    <div class="ticket-qr" role="img" aria-label="Ticket QR code. Show it to the host at the door.">{{ qr_svg|safe }}</div>
+    <p class="hint">Show this code to the host at the door.</p>
+  {% endif %}
+  {% if event.slug %}<a class="host-button" href="{% url 'event_detail' event.slug %}">View event page</a>{% endif %}
+</article>
+{% endblock %}

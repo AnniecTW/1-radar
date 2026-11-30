@@ -1,0 +1,10 @@
+/* Digital ticket page (FR-25). */
+.ticket{max-width:380px;margin:16px auto;padding:24px;border:1.5px solid var(--line);border-radius:20px;background:var(--white);text-align:center}
+.ticket h1{font-size:26px;line-height:1.15}
+.ticket-when,.ticket-who{margin-top:6px;color:var(--body)}
+.ticket-who{font-weight:600;color:var(--ink)}
+.ticket-qr{margin:20px auto 8px;width:min(100%,280px)}
+.ticket-qr svg{display:block;width:100%;height:auto}
+.ticket-state{margin:20px 0;font-size:20px;font-weight:700}
+.ticket-state.ok{color:#1b7f3b}
+.ticket-state.fail{color:#b3261e}
