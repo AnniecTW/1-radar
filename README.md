@@ -53,6 +53,7 @@
 - A Profile page with upcoming RSVPs, saved events, followed organizations, past events and attendance
 - Preferences for interests, notifications and account settings
 - A notification center for RSVP, waitlist and event updates
+- Report an event to platform staff. Hosts never see who reported it
 - Sign up, email verification, interest onboarding and password reset
 
 **For hosts**
@@ -62,6 +63,12 @@
 - My Dashboard: upcoming events, drafts, past events and check-in assignments, plus edit, publish and cancel
 - Event analytics: views, likes, saves, RSVPs, attendance rate, a funnel, charts, traffic sources and audience breakdown, plus attendee CSV export
 - Organization profiles with Owner, Admin and Check-in Staff roles, and a verified badge that Radar admins approve
+
+**For platform staff**
+
+- Review reported events: dismiss the reports, unpublish the event, or also suspend its host
+- An unpublished event goes back up only after the host edits it and staff approve the changes
+- Once an event has been public, deleting its draft only hides it. Its reports, RSVPs and check-ins are kept, and only staff can still see it
 
 ## Why Radar
 
@@ -223,7 +230,7 @@ New and edited events get embeddings automatically when their searchable text ch
 
 **Search log:** every homepage search, AI or keyword, is saved to `SearchQueryLog` (Django admin → Search query logs) to find searches that come up empty and to tune AI search. Rows never record who searched, email addresses and long numbers are blanked out, and rows older than 180 days are deleted (searching prunes at most once an hour; `python manage.py prune_search_logs` does it on demand). Each row stores the mode, whether AI search fell back to keywords, the shown event IDs with their similarity, and the first result opened.
 
-**Staff analytics:** staff accounts get Staff Analytics in the sidebar, with a Search tab and a Recommendations tab that share the period and data filters. `/analytics/search/` charts the search log: searches per day by outcome, Cloudflare calls, response time, fallbacks, top and empty searches, and clicks. Filter by period and by real or simulated searches.
+**Staff analytics:** staff accounts get Staff Analytics in the sidebar, with Search, Recommendations and Reports tabs. Search and Recommendations share the period and data filters. `/analytics/search/` charts the search log: searches per day by outcome, Cloudflare calls, response time, fallbacks, top and empty searches, and clicks. Filter by period and by real or simulated searches.
 
 - `python manage.py evaluate_search` scores AI search against keyword search (precision, recall and more) on labelled test searches and events in `apps/search/eval_data/`. Nothing stays in the database except the scores. Embeddings are cached in `embedding_cache.json`, so only the first run calls Cloudflare.
 - `python manage.py replay_search_traffic --confirm` logs about 150 mock searches, flagged as simulated, so the dashboard has data before there are real users. `--url https://<site>` sends them to a running site instead; `--clear` removes earlier simulated searches.
