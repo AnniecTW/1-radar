@@ -71,7 +71,13 @@ def _issue_or_refresh_ticket(rsvp):
 
 
 def _promote_waitlisted(event, *, limit=None):
-    """Promote FIFO waitlisted RSVPs. Caller must hold the event row lock."""
+    """Promote FIFO waitlisted RSVPs. Caller must hold the event row lock.
+
+    Nobody is promoted while staff have the event down; promote_into_open_spots catches up if it goes back up.
+    """
+    if event.status == Event.Status.DRAFT:
+        _refresh_waitlist_positions(event)
+        return []
     candidates = _waitlist(event, lock=True)
     if limit is not None:
         candidates = candidates[:limit]
@@ -162,6 +168,16 @@ def request_rsvp(*, event_id, actor, source=TrafficSource.DIRECT):
         return rsvp
 
 
+def promote_into_open_spots(event):
+    """Fill spots that opened while the event was down. Caller must hold the event row lock."""
+    if event.capacity is None:
+        return _promote_waitlisted(event)
+    open_spots = event.capacity - _going_count(event)
+    if open_spots > 0 and timezone.now() < _cutoff_at(event):
+        return _promote_waitlisted(event, limit=open_spots)
+    return []
+
+
 def cancel_rsvp(*, event_id, actor):
     """Cancel an active RSVP and promote the FIFO queue before the cutoff."""
     if not getattr(actor, 'is_authenticated', False):
@@ -184,7 +200,8 @@ def cancel_rsvp(*, event_id, actor):
         )
         Ticket.objects.filter(rsvp=rsvp).update(status=Ticket.Status.VOID)
 
-        if was_going and timezone.now() < _cutoff_at(event) and event.capacity is not None:
+        # A taken-down event may have no start time, so check that first.
+        if was_going and event.start_at and timezone.now() < _cutoff_at(event) and event.capacity is not None:
             _promote_waitlisted(event, limit=1)
         else:
             _refresh_waitlist_positions(event)
