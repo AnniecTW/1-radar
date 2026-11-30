@@ -16,7 +16,7 @@ from django.utils import timezone
 from apps.accounts.models import Profile, User
 from apps.attendance.models import CheckIn
 from apps.engagement.models import EventLike, EventOutboundClick, EventSave, EventView
-from apps.events.models import Event, EventCheckInStaff
+from apps.events.models import Event, EventCheckInStaff, EventReport, EventTakedown
 from apps.organizations.models import Organization, OrganizationMembership
 from apps.rsvps.models import RSVP, Ticket
 
@@ -77,9 +77,13 @@ class Command(BaseCommand):
         ))
 
     def _remove(self, host):
-        Event.objects.filter(
+        events = Event.objects.filter(
             Q(slug__startswith=SLUG_PREFIX) | Q(organization__slug=ORG_SLUG) | Q(host_user=host, organization__isnull=True)
-        ).delete()
+        )
+        # Both block deleting an event. These are demo records, so they can go.
+        EventReport.objects.filter(event__in=events).delete()
+        EventTakedown.objects.filter(event__in=events).delete()
+        events.delete()
 
     def _seed(self, host):
         rng = random.Random(490)

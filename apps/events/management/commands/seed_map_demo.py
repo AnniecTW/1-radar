@@ -16,7 +16,7 @@ from django.utils.text import slugify
 from apps.accounts.models import Profile, User
 from apps.discovery.constants import UNSPLASH_PHOTO_URL
 from apps.discovery.selectors import get_campus_timezone, get_weekend_window
-from apps.events.models import Event, EventInterest
+from apps.events.models import Event, EventInterest, EventReport, EventTakedown
 from apps.interests.models import Interest
 from apps.organizations.models import Organization
 from apps.rsvps.models import RSVP, TrafficSource
@@ -147,6 +147,9 @@ class Command(BaseCommand):
     def remove(self):
         events = Event.objects.filter(slug__startswith=SLUG_PREFIX)
         RSVP.objects.filter(event__in=events).delete()
+        # Both block deleting an event. These are demo records, so they can go.
+        EventReport.objects.filter(event__in=events).delete()
+        EventTakedown.objects.filter(event__in=events).delete()
         removed_events = events.delete()[0]
         Organization.objects.filter(slug=ORGANIZATION_SLUG).delete()
         removed_users = User.objects.filter(email__startswith='map-demo-', email__endswith='@demo.example.edu').delete()[0]
