@@ -15,7 +15,8 @@ class EventInterestInline(admin.TabularInline):
 
 @admin.register(Event)
 class EventAdmin(GISModelAdmin):
-    list_display = ('title', 'organization', 'start_at', 'status', 'visibility', 'capacity', 'popularity_score')
+    list_display = ('title', 'organization', 'start_at', 'status', 'deleted_at', 'visibility', 'capacity',
+                    'popularity_score')
     list_filter = ('status', 'visibility', 'source', 'is_free', ('deleted_at', admin.EmptyFieldListFilter))
     search_fields = ('title', 'description', 'location_text')
     date_hierarchy = 'start_at'
