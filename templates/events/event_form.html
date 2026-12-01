@@ -10,7 +10,7 @@
 <header class="host-header">
   <div>
     <h1>{% if event %}Edit event{% else %}Create Event{% endif %}</h1>
-    {% if not needs_campus %}<p class="host-lede">{% if is_published %}This event is live. If you change the time or place, everyone going, waitlisted or interested is told.{% else %}Fields marked * are needed to publish. You can save a draft any time.{% endif %}</p>{% endif %}
+    {% if not needs_campus %}<p class="host-lede">{% if is_published %}This event is live. If you change the time or place, everyone going, waitlisted or interested is told.{% elif takedown %}Our team took this event down. Change what was wrong, then submit it for review. It goes back up once we approve it.{% else %}Fields marked * are needed to publish. You can save a draft any time.{% endif %}</p>{% endif %}
   </div>
 </header>
 
@@ -22,7 +22,8 @@
   </section>
 {% else %}
 
-{% if saved_as_draft %}<div class="form-alert warn" role="status">Draft saved. Fill in the highlighted fields to publish.</div>{% endif %}
+{% if takedown.review_note %}<div class="form-alert warn" role="status">Your last version wasn't approved. Reviewer's note: {{ takedown.review_note }}</div>{% endif %}
+{% if saved_as_draft %}<div class="form-alert warn" role="status">Draft saved. Fill in the highlighted fields to {% if takedown %}submit it for review{% else %}publish{% endif %}.</div>{% endif %}
 {% if form.non_field_errors %}<div class="form-alert" role="alert">{% for error in form.non_field_errors %}{{ error }} {% endfor %}</div>
 {% elif form.errors and not saved_as_draft %}<div class="form-alert" role="alert">Some fields need a look. They're highlighted below.</div>{% endif %}
 
@@ -192,7 +193,7 @@
         <button class="host-button solid" type="submit" name="action" value="save">Save changes</button>
       {% else %}
         <button class="host-button" type="submit" name="action" value="save">Save draft</button>
-        <button class="host-button solid" type="submit" name="action" value="publish">Publish</button>
+        <button class="host-button solid" type="submit" name="action" value="publish">{% if takedown %}Submit for review{% else %}Publish{% endif %}</button>
       {% endif %}
     </div>
   </div>

@@ -16,6 +16,8 @@ PREFERENCE_FOR_TYPE = {
     Type.WAITLIST_CLOSED: 'waitlist',
     Type.EVENT_UPDATED: 'changes',
     Type.EVENT_CANCELLED: 'changes',
+    Type.EVENT_TAKEN_DOWN: 'changes',
+    Type.EVENT_RESTORED: 'changes',
     Type.FOLLOWED_ORG_NEW_EVENT: 'new_events',
 }
 
@@ -120,6 +122,62 @@ def notify_reporters_of_review(*, reports_by_event: dict, decision: str) -> int:
     ]
     Notification.objects.bulk_create(rows)
     return len(rows)
+
+
+def _notify_always(users, *, event, type, payload=None) -> int:
+    """In-app plus email, whatever the Preferences: for people who need to act. Returns how many."""
+    rows = [Notification(user=user, type=type, event=event, payload=payload or {}) for user in users]
+    Notification.objects.bulk_create(rows)
+    send_after_commit([(row.user, row) for row in rows])
+    return len(rows)
+
+
+def _event_hosts(event):
+    """Everyone who can edit the event: the individual host, or the organization's Owner and Admins."""
+    from apps.accounts.models import User
+    from apps.organizations.models import OrganizationMembership
+
+    if not event.organization_id:
+        return User.objects.filter(pk=event.host_user_id)
+    return User.objects.filter(pk__in=OrganizationMembership.objects.filter(
+        organization_id=event.organization_id,
+        role__in=[OrganizationMembership.Role.OWNER, OrganizationMembership.Role.ADMIN],
+    ).values('user_id'))
+
+
+def _notify_attendees(*, event, type, hosts) -> None:
+    from apps.rsvps.models import RSVP
+
+    rsvps = RSVP.objects.filter(
+        event=event, status__in=[RSVP.Status.GOING, RSVP.Status.WAITLISTED, RSVP.Status.INTERESTED]
+    ).exclude(user__in=hosts).select_related('user__profile')
+    for rsvp in rsvps:
+        notify(user=rsvp.user, event=event, type=type)
+
+
+def notify_event_taken_down(*, event, reasons) -> None:
+    """Hosts hear why (the reported reasons, never who reported) and what to do. Attendees hear it's off for now."""
+    hosts = list(_event_hosts(event))
+    _notify_always(hosts, event=event, type=Type.HOST_EVENT_TAKEN_DOWN, payload={'reasons': reasons})
+    _notify_attendees(event=event, type=Type.EVENT_TAKEN_DOWN, hosts=hosts)
+
+
+def notify_event_restored(*, event) -> None:
+    hosts = list(_event_hosts(event))
+    _notify_always(hosts, event=event, type=Type.HOST_EDIT_REVIEWED, payload={'decision': 'approved'})
+    _notify_attendees(event=event, type=Type.EVENT_RESTORED, hosts=hosts)
+
+
+def notify_host_of_rejection(*, event, note) -> None:
+    _notify_always(_event_hosts(event), event=event, type=Type.HOST_EDIT_REVIEWED,
+                   payload={'decision': 'rejected', 'note': note})
+
+
+def notify_staff_of_resubmission(*, event) -> int:
+    from apps.accounts.models import User
+
+    return _notify_always(User.objects.filter(is_staff=True, is_active=True), event=event,
+                          type=Type.EVENT_RESUBMITTED)
 
 
 def mark_notification_read(*, user, notification_id: int) -> Notification:

@@ -3,7 +3,7 @@ from apps.organizations.permissions import user_can_manage_events
 
 
 def user_can_check_in_attendees(user, event):
-    if not getattr(user, 'is_authenticated', False):
+    if not getattr(user, 'is_authenticated', False) or event.deleted_at:
         return False
     if event.organization_id is None:
         return event.host_user_id == user.pk

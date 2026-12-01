@@ -42,8 +42,10 @@ def build_email(user, notification) -> EmailMessage:
         lines.append(described['detail'])
     if notification.event is not None:
         lines += [''] + _when_and_where(notification.event)
-    if notification.type == notification.Type.EVENT_REPORTED:
+    if notification.type in (notification.Type.EVENT_REPORTED, notification.Type.EVENT_RESUBMITTED):
         footer = 'You get this email because you are a Radar platform admin.'
+    elif notification.type in (notification.Type.HOST_EVENT_TAKEN_DOWN, notification.Type.HOST_EDIT_REVIEWED):
+        footer = 'You get this email because you host this event on Radar.'
     else:
         footer = (f"You get this email because of your Radar notification settings. Change them: "
                   f"{absolute_url(reverse('account_preferences'))}")
