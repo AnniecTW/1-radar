@@ -24,7 +24,7 @@ from apps.discovery.views import (
     dismiss_recommendation_view, events_in_map_bounds, set_recommendation_location, share_location,
     show_explore_map, show_recommendations_row, turn_off_recommendation_location,
 )
-from apps.events.views import show_event_detail
+from apps.events.views import download_event_calendar, show_event_detail
 
 urlpatterns = [
     path('', show_landing_page, name='dashboard'),
@@ -38,6 +38,7 @@ urlpatterns = [
     path('api/recommendations/<uuid:event_id>/dismiss/', dismiss_recommendation_view,
          name='dismiss_recommendation'),
     path('events/<slug:slug>/', show_event_detail, name='event_detail'),
+    path('events/<slug:slug>/calendar.ics', download_event_calendar, name='event_calendar'),
     path('accounts/', include('apps.accounts.urls')),
     path('onboarding/', include('apps.interests.urls')),
     path('', include('apps.rsvps.urls')),
