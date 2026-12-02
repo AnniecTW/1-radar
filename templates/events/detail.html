@@ -1,6 +1,6 @@
 {% extends 'accounts/app_base.html' %}{% load static engagement_tags %}
 {% block title %}{{ event.title }} · Radar{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}?v=2">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}?v=3">{% endblock %}
 {% block content %}
 <main class="event-detail">
   <nav class="event-breadcrumb"><a href="{% url 'dashboard' %}">Discover</a><span>›</span><a href="{% url 'explore_map' %}">Explore Map</a><span>›</span><span>{{ event.title }}</span></nav>
@@ -39,6 +39,6 @@
       {% endif %}
     </section>
     {% endif %}
-  </article><aside class="detail-rail"><section class="glance-card"><h2>Event at a glance</h2><p><b>{{ going_count }}</b><span>Students going</span></p><p><b>{{ interested_count }}</b><span>People interested</span></p><hr>{% if event.organization %}<p><b><a class="host-link" href="{% url 'show_organization_profile' event.organization.slug %}">{{ event.organization.name }}</a></b><span>Organizer</span></p>{% endif %}{% if event.status == 'published' and event.is_free %}{% load rsvp_tags %}{% rsvp_button event %}{% elif event.status == 'published' and not event.is_free %}{% if event.external_url %}<a class="detail-primary" href="{% url 'event_tickets' event.pk %}" target="_blank" rel="noopener">Get tickets ↗</a>{% else %}<p>Contact the host for tickets.</p>{% endif %}{% endif %}</section><a class="back-explore" href="{% url 'explore_map' %}">← Back to Explore Map</a></aside></div>
+  </article><aside class="detail-rail"><section class="glance-card"><h2>Event at a glance</h2><p><b>{{ going_count }}</b><span>Students going</span></p><p><b>{{ interested_count }}</b><span>People interested</span></p><hr>{% if event.organization %}<p><b><a class="host-link" href="{% url 'show_organization_profile' event.organization.slug %}">{{ event.organization.name }}</a></b><span>Organizer</span></p>{% endif %}{% if event.status == 'published' and event.is_free %}{% load rsvp_tags %}{% rsvp_button event %}{% elif event.status == 'published' and not event.is_free %}{% if event.external_url %}<a class="detail-primary" href="{% url 'event_tickets' event.pk %}" target="_blank" rel="noopener">Get tickets ↗</a>{% else %}<p>Contact the host for tickets.</p>{% endif %}{% endif %}{% if event.status == 'published' %}<a class="calendar-button" href="{% url 'event_calendar' event.slug %}" download><i data-lucide="calendar-plus" aria-hidden="true"></i>Add to calendar</a><p class="calendar-note">Downloads an .ics file for Apple Calendar, Google Calendar or Outlook.</p>{% endif %}</section><a class="back-explore" href="{% url 'explore_map' %}">← Back to Explore Map</a></aside></div>
 </main>
 {% endblock %}

@@ -1,0 +1,18 @@
+{% comment %}A "More for you" card, shaped like the home page's compact cards, plus how it fits the user's week.{% endcomment %}
+<article class="compact-card week-card{% if not entry.fits %} is-outside{% endif %}">
+  <div class="compact-image">
+    <a href="{% url 'event_detail' entry.event.slug %}" tabindex="-1" aria-hidden="true">{% if entry.event.cover_image %}<img src="{{ entry.event.cover_image }}" alt="" loading="lazy">{% else %}<div class="cover-fallback">{{ entry.event.title|slice:":1" }}</div>{% endif %}</a>
+  </div>
+  <div class="compact-body">
+    <h3><a href="{% url 'event_detail' entry.event.slug %}">{{ entry.event.title }}</a></h3>
+    <p class="event-meta"><i data-lucide="calendar" aria-hidden="true"></i><span>{{ entry.event.start_at|date:"D, M j" }} · {{ entry.event.start_at|time:"g:i" }}–{{ entry.event.end_at|time:"g:i A" }}</span></p>
+    {% if entry.event.venue or entry.event.location_text %}<p class="event-meta"><i data-lucide="map-pin" aria-hidden="true"></i><span>{% include 'accounts/_event_place.html' with event=entry.event %}</span></p>{% endif %}
+    {% if entry.fits %}<p class="week-fit"><i data-lucide="circle-check" aria-hidden="true"></i>Fits your free time</p>
+    {% else %}<p class="week-fit is-outside"><i data-lucide="clock" aria-hidden="true"></i>Outside your free time</p>{% endif %}
+    {% if entry.overlap_text %}<p class="week-fit is-overlap"><i data-lucide="triangle-alert" aria-hidden="true"></i><span>{{ entry.overlap_text }}</span></p>{% endif %}
+    <div class="compact-footer">
+      <span class="week-why">{% for chip in entry.chips %}<span class="chip-tag">{{ chip }}</span>{% endfor %}{% if entry.reason %}<span class="week-reason">{{ entry.reason }}</span>{% endif %}</span>
+      <form method="post" action="{% url 'my_week_add' entry.event.pk %}">{% csrf_token %}{% if next_week %}<input type="hidden" name="week" value="next">{% endif %}<button class="rsvp small outline" type="submit" aria-label="Add {{ entry.event.title }} to my plan">Add</button></form>
+    </div>
+  </div>
+</article>

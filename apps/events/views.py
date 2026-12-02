@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Q
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -47,6 +47,23 @@ MAX_CANCEL_REASON_LENGTH = 500
 EXTRA_DATES_NOT_SAVED = ' Extra dates aren’t saved with drafts, so add them again before you publish.'
 SUBMITTED_MESSAGE = "{title} is waiting for review. You can't edit it until our team decides."
 logger = logging.getLogger(__name__)
+
+
+@require_GET
+def download_event_calendar(request, slug):
+    """"Add to calendar": the event as an .ics file for Apple Calendar, Google Calendar or Outlook. Only
+    published events (and cancelled ones, which the file marks cancelled), the same ones the event page shows to
+    everyone."""
+    from .ics import build_calendar
+
+    event = (Event.objects.select_related('venue')
+             .filter(slug=slug, status__in=[Event.Status.PUBLISHED, Event.Status.CANCELLED],
+                     start_at__isnull=False, end_at__isnull=False).first())
+    if event is None:
+        raise Http404
+    response = HttpResponse(build_calendar([event], request, timezone.now()), content_type='text/calendar; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="{event.slug}.ics"'
+    return response
 
 
 def show_event_detail(request, slug):

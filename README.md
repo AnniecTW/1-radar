@@ -49,7 +49,9 @@
 - **AI search:** describe what you want in plain language, such as "a relaxed event this weekend"
 - Explore Map: find events by location, with date, category and price filters
 - Event pages with RSVP, waitlist and cancel; drop-in events use "Interested", and paid events link to the host's ticket page
+- **Add to calendar:** download any event as an `.ics` file for Apple Calendar, Google Calendar (import on a computer) or Outlook
 - Save and like events, and follow organizations
+- **My Week:** set your free times and a weekly goal, get a week of suggested events you can change, and export it to your calendar as an `.ics` file
 - A Profile page with upcoming RSVPs, saved events, followed organizations, past events and attendance
 - Preferences for interests, notifications and account settings
 - A notification center for RSVP, waitlist and event updates
@@ -261,6 +263,17 @@ python manage.py embed_interests
 ```sh
 python manage.py prune_recommendation_impressions
 ```
+
+### My Week
+
+`/my-week/` (sidebar: **My Week**) plans this week or next week, Monday to Sunday in campus time. The first visit asks for free times (morning, afternoon or evening on each day), events per week and hours per week, then fills the week. Interests come from Preferences.
+
+- **On the calendar:** events the user hosts, is going to or is waitlisted for always show and can't be removed here; cancelling the RSVP takes one off. Events they add are "In my plan", which is not an RSVP. Overlaps get an orange border and events outside their free time are striped, but neither is blocked.
+- **More for you:** this week's events that haven't started, ranked with the same scoring as Recommended for you (without its 10-event and category caps, and without logging impressions). Saved and "Interested" events stay in; hosted, going, waitlisted, checked-in and "Not interested" ones don't. Events that fit the user's free time come first, and an event repeated on several dates shows once.
+- **Fill open spots:** adds the best suggestions that fit the free time, overlap nothing and keep both weekly limits. It never removes anything and never adds back an event the user removed.
+- **Export week (.ics):** one file with everything on the calendar, for Apple Calendar, Google Calendar (import on a computer) or Outlook. Times are in UTC and each event keeps the same UID, so importing again updates events instead of copying them. The file doesn't update itself after download.
+
+Preferences are stored in `PlannerPreference` and planned or removed events in `PlanItem` (`apps/planner`). The week of an event comes from its start time, so a rescheduled event moves on its own.
 
 ### Snap a flyer
 
