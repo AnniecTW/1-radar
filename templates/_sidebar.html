@@ -1,5 +1,6 @@
     <aside class="sidebar">
       <button class="sidebar-close" type="button" aria-label="Close menu" data-sidebar-close><i data-lucide="x" aria-hidden="true"></i></button>
+      <button class="sidebar-pin" type="button" aria-pressed="false" aria-label="Keep the menu open" title="Keep the menu open" data-sidebar-pin><i data-lucide="pin" aria-hidden="true"></i></button>
       <a class="brand" href="{% url 'dashboard' %}" aria-label="RADAR home">
         <svg class="brand-mark" viewBox="0 0 56 64" aria-hidden="true">
           <path d="M45.9 16.1A25.5 25.5 0 1 0 52.9 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
@@ -39,11 +40,30 @@
         {% endif %}
       </nav>
       <div class="sidebar-spacer"></div>
-      <section class="promo">
-        <div class="mini-mark" aria-hidden="true"><i data-lucide="radio"></i></div>
-        <strong>Events.<br>People.<br>A stronger<br>campus.</strong>
-        <em></em>
-        <svg class="promo-skyline" viewBox="0 0 220 80" aria-hidden="true"><path d="M0 80V60h16v-8h18v8h12V46h10v14h10V40l10-6 10 6v40h6V22h4V12l6-8 6 8v10h4v58h8V50h16v-6h8v6h14v8h14v-6h12v8h16v-6h20v26z"/><circle cx="102" cy="17" r="2.6" class="promo-clock"/></svg>
-      </section>
-      <div class="sidebar-footer"><i class="footer-icon" data-lucide="users-round" aria-hidden="true"></i><span>Good events,<br><b>brighter people.</b></span><i data-lucide="chevron-right" aria-hidden="true"></i></div>
+      {% comment %}Decoration only: the logo's radar with its red dot circling, a bird, a squirrel (the campus animal) and a cat. CSS-only (sidebar.css), and still for reduced motion.{% endcomment %}
+      <div class="sidebar-radar" aria-hidden="true">
+        <svg viewBox="0 0 220 84">
+          <path class="radar-ground" d="M2 78H218"/>
+          <g transform="translate(14 6)">
+            <circle class="radar-ping" cx="28" cy="35" r="25"/>
+            <path class="radar-ring" d="M45.9 16.1A25.5 25.5 0 1 0 52.9 36"/>
+            <path class="radar-ring" d="M40 22A17 17 0 1 0 44.9 35"/>
+            <path class="radar-arrow" d="m16 33 24-9-11 23-2-11z" transform="translate(28 35) scale(.94) translate(-28 -35)"/>
+            <g class="radar-orbit"><circle cx="28" cy="9.5" r="3.6" fill="#f45143"/></g>
+          </g>
+          <g transform="translate(150 22)"><g class="radar-bird"><path class="radar-wings" d="M-7 0Q-3.5-5 0 0Q3.5-5 7 0"/></g></g>
+          <g transform="translate(96 78)"><g class="radar-squirrel"><g class="radar-hop">
+            <path d="M-3-1.5C-11-1-16-8-14-16C-12.5-22-6-25.5-2.5-22C0-19.5-2.5-16.5-5-15.5C-8-14-8-9-5-6.5C-4-5.5-2.5-5-1.5-5Z"/>
+            <path d="M-4 0C-6.5-4-5.5-10-.5-12C.5-14.5 2.5-16.5 5-16.8C7.5-17 9.2-15.2 9.6-13.2C10-11.8 9.4-10.8 8-10.6C7-10.4 6.4-9.6 6.6-8.8C7.6-8.2 8.4-7 7.6-6C6.8-5.2 6-5.4 5.4-4.4C5.2-3 6.4-1.6 6.6 0Z"/>
+            <path d="M4.4-16.4L5.2-20.2L7.2-16.6Z"/>
+            <circle class="radar-eye" cx="7.1" cy="-13.9" r=".85"/>
+          </g></g></g>
+          <g transform="translate(194 77)"><g class="radar-cat">
+            <path class="radar-tail" d="M-5.5-1C-11-1-12.5-6-9.5-10.5"/>
+            <path d="M-6 0C-7-5-5-10-1-11.5C-3-13-3-16-2-18L-1.5-21.5L1-18.6L4-21.5L4.5-17.5C6-15.5 5.5-12.5 3-11.5C5-9 6-4 5.5 0Z"/>
+            <circle class="radar-eye" cx="2.4" cy="-16" r=".8"/>
+          </g></g>
+        </svg>
+      </div>
     </aside>
+    {% load static %}<script src="{% static 'radar/sidebar-pin.js' %}?v=2" defer></script>
