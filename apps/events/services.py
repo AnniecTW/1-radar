@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
@@ -14,11 +14,11 @@ from .permissions import user_can_edit_event
 from .takedowns import get_open_takedown, remove_draft, require_not_in_review
 
 
-def _unique_event_slug(event):
+def _unique_event_slug(event, avoid=frozenset()):
     base = slugify(event.title)[:170].strip('-') or f'event-{event.pk.hex[:12]}'
     slug = base
     suffix = 2
-    while Event.objects.filter(slug=slug).exclude(pk=event.pk).exists():
+    while slug in avoid or Event.objects.filter(slug=slug).exclude(pk=event.pk).exists():
         suffix_text = f'-{suffix}'
         slug = f'{base[:170 - len(suffix_text)]}{suffix_text}'
         suffix += 1
@@ -152,8 +152,11 @@ def report_event(*, actor, event_id, reason, details=''):
     return report
 
 
-def publish_event(*, actor, event_id):
-    """Validate a draft, generate its public slug, and publish it atomically."""
+def publish_event(*, actor, event_id, notify_followers=True):
+    """Validate a draft, generate its public slug, and publish it atomically.
+
+    `notify_followers=False` is for the extra dates of a repeating event: followers hear about the first date only.
+    """
     with transaction.atomic():
         event = Event.objects.select_for_update(of=('self',)).select_related('organization', 'venue').get(pk=event_id)
         if not user_can_edit_event(actor, event):
@@ -165,13 +168,24 @@ def publish_event(*, actor, event_id):
         if get_open_takedown(event):
             raise ValidationError('Our team took this event down. Edit it, then submit it for review.')
 
-        if not event.slug:
+        had_slug = bool(event.slug)
+        if not had_slug:
             event.slug = _unique_event_slug(event)
         event.status = Event.Status.PUBLISHED
         event.published_at = timezone.now()
-        event.full_clean()
-        event.save(update_fields=['slug', 'status', 'published_at', 'updated_at'])
-        notify_followers_of_new_event(event=event, actor=actor)
+        event.full_clean(exclude=['slug'])  # The database checks the slug is unique; a clash is retried below.
+        for attempt in range(5):
+            try:
+                with transaction.atomic():  # A savepoint, so a taken slug can be retried.
+                    event.save(update_fields=['slug', 'status', 'published_at', 'updated_at'])
+                break
+            except IntegrityError:
+                # Another request published an event with the same title a moment ago and took this slug.
+                if had_slug or attempt == 4:
+                    raise
+                event.slug = _unique_event_slug(event, avoid={event.slug})
+        if notify_followers:
+            notify_followers_of_new_event(event=event, actor=actor)
         return event
 
 
@@ -253,6 +267,99 @@ def duplicate_event(*, actor, event_id):
         for interest_id in EventInterest.objects.filter(event=event).values_list('interest_id', flat=True)
     )
     return copy
+
+
+# "Also on" dates (repeating events). Each date becomes its own published event, copied from the first one.
+MAX_EXTRA_DATES = 12
+
+
+MAX_EXTRA_DESCRIPTION = 5000
+
+
+def clean_extra_dates(rows, *, main_date, main_start, main_end, today, now, tz) -> tuple[list, str]:
+    """Parse the "Also on" rows. Each row is a dict with 'date', and optional 'start', 'end' (HH:MM) and 'description';
+    blank start, end or description means "same as the main event".
+
+    Returns (rows sorted by date as dicts with day, start, end, description, or [] on error; error message or '').
+    Blank rows and repeats of the main date or of an earlier row are dropped.
+    """
+    from datetime import date, datetime, time
+
+    def parse_time(value, default):
+        value = (value or '').strip()
+        return time.fromisoformat(value) if value else default
+
+    cleaned = {}
+    for row in rows:
+        value = (row.get('date') or '').strip()
+        if not value:
+            if any((row.get(key) or '').strip() for key in ('start', 'end', 'description')):
+                return [], 'Pick a date for each extra date, or remove the empty one.'
+            continue
+        try:
+            day = date.fromisoformat(value)
+            start = parse_time(row.get('start'), main_start)
+            end = parse_time(row.get('end'), main_end)
+        except ValueError:
+            return [], 'One of the extra dates or times is not valid.'
+        label = f'{day:%b} {day.day}'
+        if day < today:
+            return [], f'{label} has already passed. Remove it or pick another date.'
+        if day == main_date or day in cleaned:
+            continue
+        if start is None or end is None:
+            return [], f'Add a start and end time for {label}.'
+        if end <= start:
+            return [], f'On {label}, the end time must be after the start time.'
+        if datetime.combine(day, start, tzinfo=tz) <= now:
+            return [], f'{label} at {start:%H:%M} has already started. Pick a later time.'
+        cleaned[day] = {'day': day, 'start': start, 'end': end,
+                        'description': (row.get('description') or '').strip()[:MAX_EXTRA_DESCRIPTION]}
+    if len(cleaned) > MAX_EXTRA_DATES:
+        return [], f'You can add up to {MAX_EXTRA_DATES} extra dates at a time.'
+    return [cleaned[day] for day in sorted(cleaned)], ''
+
+
+@transaction.atomic
+def publish_extra_dates(*, actor, source, rows, tz) -> list:
+    """Publish a copy of `source` (already published) for each row from clean_extra_dates: its own date, times and,
+    if given, description; everything else is copied.
+
+    Each copy is a separate event with its own page, RSVPs and analytics; editing one never changes the others.
+    All dates are published or none are. Copies with the source's description reuse its search embedding (the text
+    has no date in it), so they make no Cloudflare call; bulk_create skips the embedding signal. Only copies with
+    their own description are embedded, one call each.
+    """
+    from datetime import datetime
+
+    from .semantic_search import EmbeddingError, save_event_embedding
+
+    embedding = Event.objects.filter(pk=source.pk).values_list('embedding', flat=True).first()
+    shared = {field: getattr(source, field) for field in DUPLICATE_FIELDS}
+
+    def build(row):
+        fields = {**shared, 'description': row['description'] or source.description}
+        return Event(
+            host_user=actor, organization=source.organization, title=source.title, status=Event.Status.DRAFT,
+            start_at=datetime.combine(row['day'], row['start'], tzinfo=tz),
+            end_at=datetime.combine(row['day'], row['end'], tzinfo=tz),
+            embedding=embedding if fields['description'] == source.description else None,
+            **fields,
+        )
+
+    copies = Event.objects.bulk_create([build(row) for row in rows])
+    interest_ids = list(EventInterest.objects.filter(event=source).values_list('interest_id', flat=True))
+    EventInterest.objects.bulk_create(
+        EventInterest(event=copy, interest_id=pk) for copy in copies for pk in interest_ids
+    )
+    published = [publish_event(actor=actor, event_id=copy.pk, notify_followers=False) for copy in copies]
+    for copy in published:
+        if copy.embedding is None:
+            try:
+                save_event_embedding(copy, force=True)
+            except EmbeddingError:  # Search finds it once rebuild_event_embeddings runs.
+                pass
+    return published
 
 
 @transaction.atomic

@@ -27,7 +27,11 @@ from .selectors import (
     list_my_events,
 )
 from .services import (
+    MAX_EXTRA_DATES,
+    MAX_EXTRA_DESCRIPTION,
     MAX_REPORT_DETAILS,
+    clean_extra_dates,
+    publish_extra_dates,
     assign_checkin_staff,
     cancel_event,
     delete_draft_event,
@@ -40,6 +44,7 @@ from .services import (
 from .takedowns import MAX_REVIEW_NOTE, get_open_takedown, get_open_takedowns, submit_for_review
 
 MAX_CANCEL_REASON_LENGTH = 500
+EXTRA_DATES_NOT_SAVED = ' Extra dates aren’t saved with drafts, so add them again before you publish.'
 SUBMITTED_MESSAGE = "{title} is waiting for review. You can't edit it until our team decides."
 logger = logging.getLogger(__name__)
 
@@ -426,6 +431,17 @@ def _flyer_review(flyer):
     return (flyer.extracted_data or {}).get('review') or {}
 
 
+def _extra_date_rows(post) -> list[dict]:
+    """The "Also on" rows from the form. Each row posts all four fields, so the lists line up by position."""
+    columns = [post.getlist(name) for name in ('also_on', 'also_on_start', 'also_on_end', 'also_on_description')]
+    rows = []
+    for index, day in enumerate(columns[0]):
+        values = [column[index] if index < len(column) else '' for column in columns]
+        if any(value.strip() for value in values):
+            rows.append(dict(zip(('date', 'start', 'end', 'description'), values)))
+    return rows
+
+
 def _event_form_page(request, event):
     """Shared by Create Event and Edit Event (FR-17, FR-22)."""
     from apps.accounts.views import get_account_shell_context
@@ -448,13 +464,32 @@ def _event_form_page(request, event):
     form_kwargs = {'host_choices': choices, 'tz': tz}
     flyer = _review_flyer(request, event)
 
+    # "Also on": extra dates for a new or draft event, published as separate events alongside it.
+    offers_extra_dates = not is_published and not takedown
+    extra_values = _extra_date_rows(request.POST) if offers_extra_dates else []
+    context.update({'offers_extra_dates': offers_extra_dates, 'extra_date_values': extra_values,
+                    'max_extra_dates': MAX_EXTRA_DATES, 'max_extra_description': MAX_EXTRA_DESCRIPTION})
+
     if request.method == 'POST':
         publishing = action == 'publish' or is_published
         form = EventForm(request.POST, request.FILES, publishing=publishing, **form_kwargs)
         if event:
             form.fields['host'].disabled = True
             form.fields['host'].initial = 'me' if not event.organization_id else event.organization.slug
-        if form.is_valid():
+        extra_dates, extra_error = [], ''
+        if extra_values and form.is_valid():
+            start_at, end_at = form.cleaned_data.get('start_at'), form.cleaned_data.get('end_at')
+            main_start = timezone.localtime(start_at, tz) if start_at else None
+            main_end = timezone.localtime(end_at, tz) if end_at else None
+            now = timezone.now()
+            extra_dates, extra_error = clean_extra_dates(
+                extra_values, main_date=main_start.date() if main_start else None,
+                main_start=main_start.time() if main_start else None, main_end=main_end.time() if main_end else None,
+                today=timezone.localtime(now, tz).date(), now=now, tz=tz,
+            )
+        if extra_error and action == 'publish':
+            context['extra_date_error'] = extra_error  # Nothing saved yet; fix the dates and publish again.
+        elif form.is_valid():
             saved = _save(request, form, event, organizations)
             if saved and flyer:
                 _link_flyer(flyer, saved, form)
@@ -473,12 +508,16 @@ def _event_form_page(request, event):
                 try:
                     saved = publish_event(actor=user, event_id=saved.pk)
                 except ValidationError as error:
-                    messages.error(request, 'Draft saved, but it is not ready to publish: ' + ' '.join(error.messages))
+                    messages.error(request, 'Draft saved, but it is not ready to publish: ' + ' '.join(error.messages)
+                                   + (EXTRA_DATES_NOT_SAVED if extra_values else ''))
                     return redirect('edit_event', event_id=saved.pk)
-                messages.success(request, f'{saved.title} is live on the feed and map.')
+                copies = publish_extra_dates(actor=user, source=saved, rows=extra_dates, tz=tz) if extra_dates else []
+                more = f', plus {len(copies)} more date{"s" if len(copies) != 1 else ""}' if copies else ''
+                messages.success(request, f'{saved.title} is live on the feed and map{more}.')
                 return redirect('event_detail', slug=saved.slug)
             if saved:
-                messages.success(request, 'Draft saved. Find it any time under My Dashboard › Drafts.')
+                messages.success(request, 'Draft saved. Find it any time under My Dashboard › Drafts.'
+                                 + (EXTRA_DATES_NOT_SAVED if extra_values else ''))
                 return redirect('edit_event', event_id=saved.pk)
         elif publishing and not is_published:
             # Keep the work: save what's there as a draft, then show what publishing still needs.
