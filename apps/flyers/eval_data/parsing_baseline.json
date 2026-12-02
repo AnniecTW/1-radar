@@ -1,0 +1,1685 @@
+{
+ "label": "9965d0e (main before Phase 1)",
+ "summary": {
+  "cases": 67,
+  "passed": 49,
+  "values_correct": [
+   79,
+   103
+  ],
+  "flags_correct": [
+   65,
+   84
+  ],
+  "crashes": 3,
+  "groups": {
+   "normal": [
+    21,
+    21
+   ],
+   "explicit_am_pm": [
+    4,
+    4
+   ],
+   "crosses_noon": [
+    0,
+    5
+   ],
+   "ambiguous": [
+    4,
+    4
+   ],
+   "multi_day": [
+    1,
+    7
+   ],
+   "leap_day": [
+    2,
+    4
+   ],
+   "malformed": [
+    10,
+    10
+   ],
+   "recorded": [
+    4,
+    4
+   ],
+   "synthetic": [
+    0,
+    3
+   ],
+   "invalid": [
+    3,
+    3
+   ],
+   "oversized": [
+    0,
+    2
+   ]
+  }
+ },
+ "rows": [
+  {
+   "id": "T01",
+   "kind": "time",
+   "group": "normal",
+   "input": "'7 PM' / '9 PM'",
+   "expected": [
+    "19:00",
+    "21:00",
+    "ok",
+    "ok"
+   ],
+   "actual": [
+    "19:00",
+    "21:00",
+    "ok",
+    "ok"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T02",
+   "kind": "time",
+   "group": "normal",
+   "input": "'7-9 PM' / ''",
+   "expected": [
+    "19:00",
+    "21:00",
+    "ok",
+    "ok"
+   ],
+   "actual": [
+    "19:00",
+    "21:00",
+    "ok",
+    "ok"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T03",
+   "kind": "time",
+   "group": "normal",
+   "input": "'19:00' / '21:30'",
+   "expected": [
+    "19:00",
+    "21:30",
+    "ok",
+    "ok"
+   ],
+   "actual": [
+    "19:00",
+    "21:30",
+    "ok",
+    "ok"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T04",
+   "kind": "time",
+   "group": "normal",
+   "input": "'noon' / '2pm'",
+   "expected": [
+    "12:00",
+    "14:00",
+    "ok",
+    "ok"
+   ],
+   "actual": [
+    "12:00",
+    "14:00",
+    "ok",
+    "ok"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T05",
+   "kind": "time",
+   "group": "normal",
+   "input": "'10-11 AM' / ''",
+   "expected": [
+    "10:00",
+    "11:00",
+    "ok",
+    "ok"
+   ],
+   "actual": [
+    "10:00",
+    "11:00",
+    "ok",
+    "ok"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T06",
+   "kind": "time",
+   "group": "normal",
+   "input": "'12-2pm' / ''",
+   "expected": [
+    "12:00",
+    "14:00",
+    "ok",
+    "ok"
+   ],
+   "actual": [
+    "12:00",
+    "14:00",
+    "ok",
+    "ok"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T07",
+   "kind": "time",
+   "group": "normal",
+   "input": "'7 PM - 9' / ''",
+   "expected": [
+    "19:00",
+    "21:00",
+    "ok",
+    "ok"
+   ],
+   "actual": [
+    "19:00",
+    "21:00",
+    "ok",
+    "ok"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T08",
+   "kind": "time",
+   "group": "explicit_am_pm",
+   "input": "'11 AM - 1 PM' / ''",
+   "expected": [
+    "11:00",
+    "13:00",
+    "ok",
+    "ok"
+   ],
+   "actual": [
+    "11:00",
+    "13:00",
+    "ok",
+    "ok"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T09",
+   "kind": "time",
+   "group": "explicit_am_pm",
+   "input": "'11 AM' / '1 PM'",
+   "expected": [
+    "11:00",
+    "13:00",
+    "ok",
+    "ok"
+   ],
+   "actual": [
+    "11:00",
+    "13:00",
+    "ok",
+    "ok"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T10",
+   "kind": "time",
+   "group": "explicit_am_pm",
+   "input": "'9 PM' / '8 PM'",
+   "expected": [
+    "21:00",
+    null,
+    "ok",
+    "missing"
+   ],
+   "actual": [
+    "21:00",
+    null,
+    "ok",
+    "missing"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T11",
+   "kind": "time",
+   "group": "explicit_am_pm",
+   "input": "'9pm-1am' / ''",
+   "expected": [
+    "21:00",
+    null,
+    "ok",
+    "missing"
+   ],
+   "actual": [
+    "21:00",
+    null,
+    "ok",
+    "missing"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T12",
+   "kind": "time",
+   "group": "crosses_noon",
+   "input": "'11-1 PM' / ''",
+   "expected": [
+    "11:00",
+    "13:00",
+    "check",
+    "ok"
+   ],
+   "actual": [
+    "23:00",
+    null,
+    "ok",
+    "missing"
+   ],
+   "values_ok": [
+    false,
+    false
+   ],
+   "flags_ok": [
+    false,
+    false
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "T13",
+   "kind": "time",
+   "group": "crosses_noon",
+   "input": "'10-2pm' / ''",
+   "expected": [
+    "10:00",
+    "14:00",
+    "check",
+    "ok"
+   ],
+   "actual": [
+    "22:00",
+    null,
+    "ok",
+    "missing"
+   ],
+   "values_ok": [
+    false,
+    false
+   ],
+   "flags_ok": [
+    false,
+    false
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "T14",
+   "kind": "time",
+   "group": "crosses_noon",
+   "input": "'11:30-12:30 PM' / ''",
+   "expected": [
+    "11:30",
+    "12:30",
+    "check",
+    "ok"
+   ],
+   "actual": [
+    "23:30",
+    null,
+    "ok",
+    "missing"
+   ],
+   "values_ok": [
+    false,
+    false
+   ],
+   "flags_ok": [
+    false,
+    false
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "T15",
+   "kind": "time",
+   "group": "crosses_noon",
+   "input": "'11' / '1 PM'",
+   "expected": [
+    "11:00",
+    "13:00",
+    "check",
+    "ok"
+   ],
+   "actual": [
+    "23:00",
+    null,
+    "ok",
+    "missing"
+   ],
+   "values_ok": [
+    false,
+    false
+   ],
+   "flags_ok": [
+    false,
+    false
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "T16",
+   "kind": "time",
+   "group": "crosses_noon",
+   "input": "'10 AM' / '2'",
+   "expected": [
+    "10:00",
+    "14:00",
+    "ok",
+    "check"
+   ],
+   "actual": [
+    "10:00",
+    "14:00",
+    "ok",
+    "ok"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    false
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "T17",
+   "kind": "time",
+   "group": "ambiguous",
+   "input": "'7' / '9'",
+   "expected": [
+    "19:00",
+    "21:00",
+    "check",
+    "check"
+   ],
+   "actual": [
+    "19:00",
+    "21:00",
+    "check",
+    "check"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T18",
+   "kind": "time",
+   "group": "ambiguous",
+   "input": "'5-7' / ''",
+   "expected": [
+    "17:00",
+    "19:00",
+    "check",
+    "check"
+   ],
+   "actual": [
+    "17:00",
+    "19:00",
+    "check",
+    "check"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T19",
+   "kind": "time",
+   "group": "ambiguous",
+   "input": "'8:00' / '10:00'",
+   "expected": [
+    "08:00",
+    "10:00",
+    "check",
+    "check"
+   ],
+   "actual": [
+    "08:00",
+    "10:00",
+    "check",
+    "check"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "T20",
+   "kind": "time",
+   "group": "ambiguous",
+   "input": "'6:30 PM' / ''",
+   "expected": [
+    "18:30",
+    null,
+    "ok",
+    "missing"
+   ],
+   "actual": [
+    "18:30",
+    null,
+    "ok",
+    "missing"
+   ],
+   "values_ok": [
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D01",
+   "kind": "date",
+   "group": "normal",
+   "input": "'Nov 21' (today 2026-11-15)",
+   "expected": [
+    "2026-11-21",
+    "ok"
+   ],
+   "actual": [
+    "2026-11-21",
+    "ok"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D02",
+   "kind": "date",
+   "group": "normal",
+   "input": "'Saturday, Nov 21' (today 2026-11-15)",
+   "expected": [
+    "2026-11-21",
+    "ok"
+   ],
+   "actual": [
+    "2026-11-21",
+    "ok"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D03",
+   "kind": "date",
+   "group": "normal",
+   "input": "'Friday, Nov 21' (today 2026-11-15)",
+   "expected": [
+    "2026-11-21",
+    "check"
+   ],
+   "actual": [
+    "2026-11-21",
+    "check"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D04",
+   "kind": "date",
+   "group": "normal",
+   "input": "'Friday' (today 2026-11-15)",
+   "expected": [
+    "2026-11-20",
+    "check"
+   ],
+   "actual": [
+    "2026-11-20",
+    "check"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D05",
+   "kind": "date",
+   "group": "normal",
+   "input": "'12/5' (today 2026-11-15)",
+   "expected": [
+    "2026-12-05",
+    "ok"
+   ],
+   "actual": [
+    "2026-12-05",
+    "ok"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D06",
+   "kind": "date",
+   "group": "normal",
+   "input": "'Jan 9' (today 2026-11-15)",
+   "expected": [
+    "2027-01-09",
+    "ok"
+   ],
+   "actual": [
+    "2027-01-09",
+    "ok"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D07",
+   "kind": "date",
+   "group": "normal",
+   "input": "'Dec 5th' (today 2026-11-15)",
+   "expected": [
+    "2026-12-05",
+    "ok"
+   ],
+   "actual": [
+    "2026-12-05",
+    "ok"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D08",
+   "kind": "date",
+   "group": "normal",
+   "input": "'tomorrow' (today 2026-11-15)",
+   "expected": [
+    "2026-11-16",
+    "ok"
+   ],
+   "actual": [
+    "2026-11-16",
+    "ok"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D09",
+   "kind": "date",
+   "group": "normal",
+   "input": "'December 5, 2026' (today 2026-11-15)",
+   "expected": [
+    "2026-12-05",
+    "ok"
+   ],
+   "actual": [
+    "2026-12-05",
+    "ok"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D10",
+   "kind": "date",
+   "group": "normal",
+   "input": "'2026-12-05' (today 2026-11-15)",
+   "expected": [
+    "2026-12-05",
+    "ok"
+   ],
+   "actual": [
+    "2026-12-05",
+    "ok"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D11",
+   "kind": "date",
+   "group": "normal",
+   "input": "'soon!' (today 2026-11-15)",
+   "expected": [
+    null,
+    "missing"
+   ],
+   "actual": [
+    null,
+    "missing"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D12",
+   "kind": "date",
+   "group": "multi_day",
+   "input": "'Dec 1-3' (today 2026-11-15)",
+   "expected": [
+    "2026-12-01",
+    "check"
+   ],
+   "actual": [
+    "2004-12-01",
+    "check"
+   ],
+   "values_ok": [
+    false
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "D13",
+   "kind": "date",
+   "group": "multi_day",
+   "input": "'Dec 1 - Dec 3' (today 2026-11-15)",
+   "expected": [
+    "2026-12-01",
+    "check"
+   ],
+   "actual": [
+    null,
+    "missing"
+   ],
+   "values_ok": [
+    false
+   ],
+   "flags_ok": [
+    false
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "D14",
+   "kind": "date",
+   "group": "multi_day",
+   "input": "'December 1\u20133, 2026' (today 2026-11-15)",
+   "expected": [
+    "2026-12-01",
+    "check"
+   ],
+   "actual": [
+    "2003-12-01",
+    "check"
+   ],
+   "values_ok": [
+    false
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "D15",
+   "kind": "date",
+   "group": "multi_day",
+   "input": "'Nov 20 & 21' (today 2026-11-15)",
+   "expected": [
+    "2026-11-20",
+    "check"
+   ],
+   "actual": [
+    "2022-11-20",
+    "check"
+   ],
+   "values_ok": [
+    false
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "D16",
+   "kind": "date",
+   "group": "multi_day",
+   "input": "'Nov 30 - Dec 2' (today 2026-11-15)",
+   "expected": [
+    "2026-11-30",
+    "check"
+   ],
+   "actual": [
+    null,
+    "missing"
+   ],
+   "values_ok": [
+    false
+   ],
+   "flags_ok": [
+    false
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "D17",
+   "kind": "date",
+   "group": "multi_day",
+   "input": "'12/5-12/7' (today 2026-11-15)",
+   "expected": [
+    "2026-12-05",
+    "check"
+   ],
+   "actual": [
+    null,
+    "missing"
+   ],
+   "values_ok": [
+    false
+   ],
+   "flags_ok": [
+    false
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "D18",
+   "kind": "date",
+   "group": "multi_day",
+   "input": "'Fri-Sun' (today 2026-11-15)",
+   "expected": [
+    "2026-11-20",
+    "check"
+   ],
+   "actual": [
+    "2026-11-20",
+    "check"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D19",
+   "kind": "date",
+   "group": "leap_day",
+   "input": "'Feb 29' (today 2028-03-15)",
+   "expected": [
+    null,
+    "missing"
+   ],
+   "actual": "CRASH:ValueError",
+   "values_ok": [
+    false
+   ],
+   "flags_ok": [
+    false
+   ],
+   "crash": "CRASH:ValueError",
+   "passed": false
+  },
+  {
+   "id": "D20",
+   "kind": "date",
+   "group": "leap_day",
+   "input": "'Feb 29' (today 2028-02-20)",
+   "expected": [
+    "2028-02-29",
+    "ok"
+   ],
+   "actual": [
+    "2028-02-29",
+    "ok"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D21",
+   "kind": "date",
+   "group": "leap_day",
+   "input": "'Feb 29, 2028' (today 2028-03-15)",
+   "expected": [
+    "2028-02-29",
+    "check"
+   ],
+   "actual": [
+    "2028-02-29",
+    "check"
+   ],
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "D22",
+   "kind": "date",
+   "group": "leap_day",
+   "input": "'Feb 29' (today 2027-12-01)",
+   "expected": [
+    "2028-02-29",
+    "ok"
+   ],
+   "actual": [
+    null,
+    "missing"
+   ],
+   "values_ok": [
+    false
+   ],
+   "flags_ok": [
+    false
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "A01",
+   "kind": "answer",
+   "group": "malformed",
+   "input": "```json {\"title\": \"Robot Night\", \"date\":",
+   "expected": "parsed",
+   "actual": "parsed",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "A02",
+   "kind": "answer",
+   "group": "malformed",
+   "input": "Here is the JSON: {\"title\": \"Robot Night",
+   "expected": "parsed",
+   "actual": "parsed",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "A03",
+   "kind": "answer",
+   "group": "malformed",
+   "input": "This is a poster for a concert.",
+   "expected": "ExtractionError",
+   "actual": "ExtractionError",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "A04",
+   "kind": "answer",
+   "group": "malformed",
+   "input": "{\"title\": \"Robot Ni",
+   "expected": "ExtractionError",
+   "actual": "ExtractionError",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "A05",
+   "kind": "answer",
+   "group": "malformed",
+   "input": "[{\"title\": \"Robot Night\"}]",
+   "expected": "parsed",
+   "actual": "parsed",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "A10",
+   "kind": "answer",
+   "group": "malformed",
+   "input": "[{\"title\": \"A\"}, {\"title\": \"B\"}]",
+   "expected": "ExtractionError",
+   "actual": "ExtractionError",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "A06",
+   "kind": "answer",
+   "group": "malformed",
+   "input": "{\"organizer\": \"Robotics Club\"}",
+   "expected": "ExtractionError",
+   "actual": "ExtractionError",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "A07",
+   "kind": "answer",
+   "group": "malformed",
+   "input": "{\"title\": \"Robot Night\", \"date\": \"Nov 21",
+   "expected": "ExtractionError",
+   "actual": "ExtractionError",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "A08",
+   "kind": "answer",
+   "group": "malformed",
+   "input": "{\"title\": {\"text\": \"x\"}, \"date\": \"Nov 21",
+   "expected": "parsed",
+   "actual": "parsed",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "A09",
+   "kind": "answer",
+   "group": "malformed",
+   "input": "",
+   "expected": "ExtractionError",
+   "actual": "ExtractionError",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "R01",
+   "kind": "form",
+   "group": "recorded",
+   "input": "R01",
+   "expected": {
+    "date": [
+     "2023-03-24",
+     "check"
+    ],
+    "start_time": [
+     "10:00",
+     "ok"
+    ],
+    "end_time": [
+     "17:00",
+     "ok"
+    ]
+   },
+   "actual": {
+    "date": [
+     "2023-03-24",
+     "check"
+    ],
+    "start_time": [
+     "10:00",
+     "ok"
+    ],
+    "end_time": [
+     "17:00",
+     "ok"
+    ]
+   },
+   "values_ok": [
+    true,
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "R02",
+   "kind": "form",
+   "group": "recorded",
+   "input": "R02",
+   "expected": {
+    "date": [
+     "2027-10-03",
+     "check"
+    ],
+    "start_time": [
+     "09:00",
+     "ok"
+    ],
+    "end_time": [
+     "21:00",
+     "ok"
+    ],
+    "venue": [
+     5,
+     null
+    ],
+    "location_text": [
+     "Tailgate Village (Outside State Farm Arena)",
+     "check"
+    ]
+   },
+   "actual": {
+    "date": [
+     "2027-10-03",
+     "check"
+    ],
+    "start_time": [
+     "09:00",
+     "ok"
+    ],
+    "end_time": [
+     "21:00",
+     "ok"
+    ],
+    "venue": [
+     5,
+     "ok"
+    ],
+    "location_text": [
+     "Tailgate Village (Outside State Farm Arena)",
+     "check"
+    ]
+   },
+   "values_ok": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "R03",
+   "kind": "form",
+   "group": "recorded",
+   "input": "R03",
+   "expected": {
+    "date": [
+     "2026-11-20",
+     "ok"
+    ],
+    "start_time": [
+     "22:00",
+     "ok"
+    ],
+    "end_time": [
+     "",
+     "missing"
+    ]
+   },
+   "actual": {
+    "date": [
+     "2026-11-20",
+     "ok"
+    ],
+    "start_time": [
+     "22:00",
+     "ok"
+    ],
+    "end_time": [
+     "",
+     "missing"
+    ]
+   },
+   "values_ok": [
+    true,
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "R04",
+   "kind": "form",
+   "group": "recorded",
+   "input": "R04",
+   "expected": {
+    "date": [
+     "2021-02-22",
+     "check"
+    ],
+    "start_time": [
+     "17:00",
+     "ok"
+    ],
+    "end_time": [
+     "18:30",
+     "ok"
+    ]
+   },
+   "actual": {
+    "date": [
+     "2021-02-22",
+     "check"
+    ],
+    "start_time": [
+     "17:00",
+     "ok"
+    ],
+    "end_time": [
+     "18:30",
+     "ok"
+    ]
+   },
+   "values_ok": [
+    true,
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "S01",
+   "kind": "form",
+   "group": "synthetic",
+   "input": "S01",
+   "expected": {
+    "date": [
+     "",
+     "missing"
+    ],
+    "start_time": [
+     "19:00",
+     "ok"
+    ],
+    "end_time": [
+     "21:00",
+     "ok"
+    ]
+   },
+   "actual": "CRASH:ValueError",
+   "values_ok": [
+    false,
+    false,
+    false
+   ],
+   "flags_ok": [
+    false,
+    false,
+    false
+   ],
+   "crash": "CRASH:ValueError",
+   "passed": false
+  },
+  {
+   "id": "S02",
+   "kind": "form",
+   "group": "synthetic",
+   "input": "S02",
+   "expected": {
+    "date": [
+     "2026-11-21",
+     "ok"
+    ],
+    "start_time": [
+     "11:00",
+     "check"
+    ],
+    "end_time": [
+     "13:00",
+     "ok"
+    ]
+   },
+   "actual": {
+    "date": [
+     "2026-11-21",
+     "ok"
+    ],
+    "start_time": [
+     "23:00",
+     "ok"
+    ],
+    "end_time": [
+     "",
+     "missing"
+    ]
+   },
+   "values_ok": [
+    true,
+    false,
+    false
+   ],
+   "flags_ok": [
+    true,
+    false,
+    false
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "S03",
+   "kind": "form",
+   "group": "synthetic",
+   "input": "S03",
+   "expected": {
+    "date": [
+     "2026-12-01",
+     "check"
+    ],
+    "start_time": [
+     "10:00",
+     "ok"
+    ],
+    "end_time": [
+     "16:00",
+     "ok"
+    ]
+   },
+   "actual": {
+    "date": [
+     "2004-12-01",
+     "check"
+    ],
+    "start_time": [
+     "10:00",
+     "ok"
+    ],
+    "end_time": [
+     "16:00",
+     "ok"
+    ]
+   },
+   "values_ok": [
+    false,
+    true,
+    true
+   ],
+   "flags_ok": [
+    true,
+    true,
+    true
+   ],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "I01",
+   "kind": "image",
+   "group": "normal",
+   "input": "jpeg [4032, 3024]",
+   "expected": "ok",
+   "actual": "ok",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "I02",
+   "kind": "image",
+   "group": "normal",
+   "input": "jpeg [8064, 6048]",
+   "expected": "ok",
+   "actual": "ok",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "I03",
+   "kind": "image",
+   "group": "normal",
+   "input": "png_rgba [3000, 4000]",
+   "expected": "ok",
+   "actual": "ok",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "I04",
+   "kind": "image",
+   "group": "invalid",
+   "input": "bytes",
+   "expected": "FlyerImageError",
+   "actual": "FlyerImageError",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "I05",
+   "kind": "image",
+   "group": "invalid",
+   "input": "gif [800, 800]",
+   "expected": "FlyerImageError",
+   "actual": "FlyerImageError",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "I06",
+   "kind": "image",
+   "group": "invalid",
+   "input": "png_rgb [80, 80]",
+   "expected": "FlyerImageError",
+   "actual": "FlyerImageError",
+   "values_ok": [
+    true
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": true
+  },
+  {
+   "id": "I07",
+   "kind": "image",
+   "group": "oversized",
+   "input": "png_1bit [10000, 10000]",
+   "expected": "FlyerImageError",
+   "actual": "ok",
+   "values_ok": [
+    false
+   ],
+   "flags_ok": [],
+   "crash": null,
+   "passed": false
+  },
+  {
+   "id": "I08",
+   "kind": "image",
+   "group": "oversized",
+   "input": "png_1bit [20000, 10000]",
+   "expected": "FlyerImageError",
+   "actual": "CRASH:DecompressionBombError",
+   "values_ok": [
+    false
+   ],
+   "flags_ok": [],
+   "crash": "CRASH:DecompressionBombError",
+   "passed": false
+  }
+ ]
+}
