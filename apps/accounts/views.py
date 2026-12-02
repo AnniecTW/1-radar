@@ -1,12 +1,14 @@
 import logging
+import secrets
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -25,6 +27,7 @@ from apps.organizations.selectors import list_followed_organizations
 from apps.organizations.services import set_follow_notifications, unfollow_organization
 from apps.rsvps.selectors import list_past_rsvps, list_upcoming_tickets
 
+from . import google_oauth
 from .exceptions import AccountDeletionBlockedError, EmailAlreadyRegisteredError, InvalidPasswordResetLinkError, InvalidVerificationTokenError
 from .forms import (
     DeleteAccountForm,
@@ -50,6 +53,7 @@ from .services import (
     save_feed_preferences,
     save_location_preferences,
     send_verification_email,
+    sign_in_with_google,
     update_profile,
     verify_user_email,
 )
@@ -111,7 +115,8 @@ def login_user(request: HttpRequest) -> HttpResponse:
         ip_address = request.META.get('REMOTE_ADDR', '')
         if is_login_locked(email=email, ip_address=ip_address):
             form.add_error(None, 'Too many failed sign-in attempts. Try again in 15 minutes.')
-            return render(request, 'accounts/login.html', {'form': form, 'next': next_url}, status=429)
+            return render(request, 'accounts/login.html', {'form': form, 'next': next_url, **_google_context()},
+                          status=429)
         user = authenticate(request, username=email, password=form.cleaned_data['password'])
         if user is None:
             record_failed_login(email=email, ip_address=ip_address)
@@ -123,7 +128,7 @@ def login_user(request: HttpRequest) -> HttpResponse:
             if not form.cleaned_data['remember']:
                 request.session.set_expiry(0)
             return redirect(next_url if user.onboarding_completed else get_onboarding_url(next_url))
-    return render(request, 'accounts/login.html', {'form': form, 'next': next_url})
+    return render(request, 'accounts/login.html', {'form': form, 'next': next_url, **_google_context()})
 
 
 @require_http_methods(['GET', 'POST'])
@@ -147,7 +152,66 @@ def signup_user(request: HttpRequest) -> HttpResponse:
             login(request, user)
             send_verification_email_to(request)
             return redirect(f"{reverse('verification_sent')}?{urlencode({'next': get_onboarding_url(next_url)})}")
-    return render(request, 'accounts/signup.html', {'form': form, 'next': next_url})
+    return render(request, 'accounts/signup.html', {'form': form, 'next': next_url, **_google_context()})
+
+
+# Sign in with Google. The state, PKCE verifier and `next` wait in the session between the two steps.
+GOOGLE_SESSION_KEY = 'google_sign_in'
+
+
+def _google_context() -> dict:
+    """Show the Google button only when Google sign-in is configured, so it never appears broken."""
+    return {'google_sign_in_enabled': google_oauth.is_configured()}
+
+
+def _google_redirect_uri() -> str:
+    # Built from SITE_URL so it matches the redirect URI registered with Google exactly.
+    return settings.SITE_URL.rstrip('/') + reverse('google_callback')
+
+
+def _back_to_login(request: HttpRequest, message: str, next_url: str) -> HttpResponse:
+    messages.error(request, message)
+    return redirect(f"{reverse('login')}?{urlencode({'next': next_url})}")
+
+
+@require_http_methods(['GET'])
+def google_login(request: HttpRequest) -> HttpResponse:
+    next_url = get_safe_next_url(request)
+    if request.user.is_authenticated:
+        return redirect(next_url)
+    if not google_oauth.is_configured():
+        return _back_to_login(request, 'Google sign-in isn’t available right now. Use your email and password.', next_url)
+    state, verifier = google_oauth.new_state(), google_oauth.new_code_verifier()
+    request.session[GOOGLE_SESSION_KEY] = {'state': state, 'verifier': verifier, 'next': next_url}
+    return redirect(google_oauth.authorization_url(
+        redirect_uri=_google_redirect_uri(), state=state, code_verifier=verifier,
+    ))
+
+
+@require_http_methods(['GET'])
+def google_callback(request: HttpRequest) -> HttpResponse:
+    pending = request.session.pop(GOOGLE_SESSION_KEY, None) or {}
+    next_url = pending.get('next') or reverse('dashboard')
+    state = request.GET.get('state', '')
+    if not pending.get('state') or not secrets.compare_digest(state, pending['state']):
+        return _back_to_login(request, 'That Google sign-in link expired. Please try again.', next_url)
+    if request.GET.get('error'):
+        return _back_to_login(request, 'Google sign-in was cancelled.', next_url)
+    code = request.GET.get('code', '')
+    if not code:
+        return _back_to_login(request, 'Google sign-in didn’t work. Please try again.', next_url)
+    try:
+        info = google_oauth.fetch_user_info(
+            code=code, redirect_uri=_google_redirect_uri(), code_verifier=pending['verifier'],
+        )
+        user, _created = sign_in_with_google(info)
+    except google_oauth.GoogleAuthError as error:
+        return _back_to_login(request, str(error), next_url)
+    except (ValidationError, PermissionDenied) as error:
+        message = error.messages[0] if isinstance(error, ValidationError) else 'This account can’t sign in.'
+        return _back_to_login(request, message, next_url)
+    login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
+    return redirect(next_url if user.onboarding_completed else get_onboarding_url(next_url))
 
 
 @require_http_methods(['GET', 'POST'])

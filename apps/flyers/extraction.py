@@ -13,6 +13,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+import warnings
 from datetime import datetime, time as dtime, timedelta
 
 from dateutil import parser as date_parser
@@ -24,6 +25,13 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL = '@cf/moondream/moondream3.1-9B-A2B'
 MAX_IMAGE_SIDE = 1600
+# 64 megapixels: room for 48 and 50 MP phone photos, while refusing images that would need hundreds of
+# MB to decode. Checked from the header, before decoding.
+MAX_IMAGE_PIXELS = 64_000_000
+TOO_MANY_PIXELS = (
+    'This image has too many pixels to read (the limit is 64 megapixels). '
+    'Upload a smaller copy, or take the photo at your camera\'s standard resolution.'
+)
 MAX_CATEGORIES = 3
 FIELDS = (
     'title', 'description', 'date', 'start_time', 'end_time', 'location',
@@ -78,6 +86,25 @@ TIME_RE = re.compile(
     r'(?P<hour>\d{1,2})(?:[:.](?P<minute>\d{2}))?\s*(?P<ampm>[ap])?\.?\s*(?:m\b\.?)?', re.IGNORECASE
 )
 RANGE_SPLIT_RE = re.compile(r'\s*(?:-|–|—|\bto\b|\buntil\b|\btill\b)\s*', re.IGNORECASE)
+NAMED_TIME_RE = re.compile(r'\b(?:noon|midnight)\b', re.IGNORECASE)
+# Multi-day dates. Radar events have one date, so only the first day is kept, and the host checks it.
+_DATE_RANGE_SEP = r'(?:-|–|—|&|\bto\b|\bthrough\b|\bthru\b|\band\b)'
+_NUMERIC_DATE = r'\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?'
+NUMERIC_DATE_RANGE_RE = re.compile(rf'\b({_NUMERIC_DATE})\s*{_DATE_RANGE_SEP}\s*{_NUMERIC_DATE}\b', re.IGNORECASE)
+# "Dec 1-3", "Dec 1 - Dec 3", "Nov 30 - Dec 2", "Nov 20 & 21". Digits glued to "-" or "/" (as in
+# "2026-12-05") are left alone, and so is a time after the date ("Nov 21 - 7 PM", "7-9 PM").
+DAY_RANGE_RE = re.compile(
+    rf'(?<![\d/.:-])(\d{{1,2}})\s*{_DATE_RANGE_SEP}\s*(?:[a-z]{{3,9}}\.?\s+)?\d{{1,2}}\b'
+    r'(?![/.:-]\d)(?!\s*(?:[ap]\.?m\b|[ap]\b|:\d|\.\d))',
+    re.IGNORECASE,
+)
+WEEKDAY_RANGE_RE = re.compile(
+    rf'\b((?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?)\s*{_DATE_RANGE_SEP}\s*(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?',
+    re.IGNORECASE,
+)
+# A printed year: "2026", "12/5/26", or "Dec 5 '26".
+YEAR_RE = re.compile(r'\b(19|20)\d{2}\b|\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2}\b|[\'’]\d{2}\b')
+RANGE_CONFIDENCE = 0.5
 
 
 class FlyerImageError(Exception):
@@ -96,17 +123,32 @@ def model_id():
 
 
 def prepare_image(upload):
-    """Return the flyer as JPEG bytes: rotated upright, at most 1600 px on its long side."""
+    """Return the flyer as JPEG bytes: rotated upright, at most 1600 px on its long side.
+
+    The format and pixel count are checked from the file's header before the image is decoded: a file of a
+    few KB can claim billions of pixels, and decoding it would take gigabytes of memory.
+    """
     from PIL import Image, ImageOps, UnidentifiedImageError
 
+    unreadable = "That file isn't an image we can read. Upload a JPG, PNG or WebP photo."
     try:
         upload.seek(0)
-        image = Image.open(upload)
-        image.load()
+        with warnings.catch_warnings():
+            # Pillow warns above ~89 MP; MAX_IMAGE_PIXELS below is stricter, so the warning adds nothing.
+            warnings.simplefilter('ignore', Image.DecompressionBombWarning)
+            image = Image.open(upload)  # reads the header only
+    except Image.DecompressionBombError:
+        raise FlyerImageError(TOO_MANY_PIXELS) from None
     except (UnidentifiedImageError, OSError, ValueError):
-        raise FlyerImageError("That file isn't an image we can read. Upload a JPG, PNG or WebP photo.") from None
+        raise FlyerImageError(unreadable) from None
     if image.format not in ('JPEG', 'PNG', 'WEBP', 'MPO'):
         raise FlyerImageError('Upload a JPG, PNG or WebP photo.')
+    if image.width * image.height > MAX_IMAGE_PIXELS:
+        raise FlyerImageError(TOO_MANY_PIXELS)
+    try:
+        image.load()
+    except (OSError, ValueError):
+        raise FlyerImageError(unreadable) from None
     image = ImageOps.exif_transpose(image)
     if image.mode != 'RGB':
         background = Image.new('RGB', image.size, 'white')
@@ -247,23 +289,37 @@ def parse_flyer_date(text, today):
         return today + timedelta(days=1), 1.0
     # "24TH" and "3rd" confuse the parser: drop ordinal endings first.
     cleaned = re.sub(r'(\d)(st|nd|rd|th)\b', r'\1', text, flags=re.IGNORECASE)
+    cleaned, is_range = _first_day_of_range(cleaned)
     lowered = cleaned.lower()
+    has_year = bool(YEAR_RE.search(cleaned))
+    year = today.year
     try:
         parsed = date_parser.parse(cleaned, default=datetime(today.year, today.month, today.day), fuzzy=True).date()
     except (ValueError, OverflowError):
-        return None, 0.0
-    confidence = 1.0
-    has_year = bool(re.search(r'\b(19|20)\d{2}\b', text))
+        # "Feb 29" read in a year without one: the next Feb 29 may be next year.
+        if has_year or not re.search(r'\b29\b', cleaned):
+            return None, 0.0
+        year = today.year + 1
+        try:
+            parsed = date_parser.parse(cleaned, default=datetime(year, 1, 1), fuzzy=True).date()
+        except (ValueError, OverflowError):
+            return None, 0.0
+    confidence = RANGE_CONFIDENCE if is_range else 1.0
     has_month = bool(MONTH_RE.search(lowered) or re.search(r'\b\d{1,2}[/.-]\d{1,2}\b', lowered))
     printed_weekday = _weekday_in(lowered)
     if not has_month:
         # Only a weekday, e.g. "Friday": the next one from today.
         if printed_weekday is None:
             return None, 0.0
-        return today + timedelta(days=(printed_weekday - today.weekday()) % 7), 0.6
+        return today + timedelta(days=(printed_weekday - today.weekday()) % 7), min(confidence, 0.6)
+    if not has_year and parsed.year != year:
+        # The parser took a stray number for the year ("Dec 1-3" once became 2004): don't invent a date.
+        return None, 0.0
     if not has_year and parsed < today - timedelta(days=7):
-        parsed = parsed.replace(year=parsed.year + 1)
-        confidence = 0.8
+        parsed = _same_day_next_year(parsed)
+        if parsed is None:
+            return None, 0.0  # Feb 29 with no Feb 29 next year: the host fills the date in
+        confidence = min(confidence, 0.8)
     if not has_year and parsed > today + timedelta(days=120):
         confidence = 0.5  # likely an old flyer, not an event many months away
     if printed_weekday is not None and printed_weekday != parsed.weekday():
@@ -278,55 +334,122 @@ def _weekday_in(lowered):
     return WEEKDAYS.index(match.group(1)) if match else None
 
 
-def _parse_time(text, default_ampm=None):
-    """Return (time, had_am_pm) or (None, False)."""
+def _first_day_of_range(text):
+    """Return (text with a multi-day range cut to its first day, whether it was a range)."""
+    for pattern in (NUMERIC_DATE_RANGE_RE, DAY_RANGE_RE, WEEKDAY_RANGE_RE):
+        shortened, count = pattern.subn(r'\1', text, count=1)
+        if count:
+            return shortened, True
+    return text, False
+
+
+def _same_day_next_year(day):
+    try:
+        return day.replace(year=day.year + 1)
+    except ValueError:  # Feb 29, and next year has none
+        return None
+
+
+GUESSED_AM_PM = 0.6
+
+
+class _ClockReading:
+    """A time as printed: hour, minute, and the am/pm if the flyer gave one ('a', 'p' or '')."""
+
+    def __init__(self, hour, minute, ampm):
+        self.hour, self.minute, self.ampm = hour, minute, ampm
+
+    @property
+    def is_definite(self):
+        # An am/pm on the flyer, or a 24-hour time like 19:00, fixes the time of day.
+        return bool(self.ampm) or self.hour >= 13
+
+    def at(self, ampm=None):
+        ampm = self.ampm or ampm
+        if ampm and self.hour <= 12:
+            return dtime(self.hour % 12 + (12 if ampm == 'p' else 0), self.minute)
+        return dtime(self.hour, self.minute)
+
+
+def _read_clock(text):
     if not text:
-        return None, False
+        return None
     lowered = text.lower().strip()
     if 'noon' in lowered:
-        return dtime(12, 0), True
+        return _ClockReading(12, 0, 'p')
     if 'midnight' in lowered:
-        return dtime(0, 0), True
+        return _ClockReading(12, 0, 'a')
     match = TIME_RE.search(lowered)
     if not match:
-        return None, False
+        return None
     hour, minute = int(match['hour']), int(match['minute'] or 0)
-    ampm = (match['ampm'] or '').lower() or default_ampm
     if minute > 59 or hour > 23:
-        return None, False
-    if ampm and hour <= 12:
-        hour = hour % 12 + (12 if ampm == 'p' else 0)
-    return dtime(hour, minute), bool(match['ampm'])
+        return None
+    return _ClockReading(hour, minute, (match['ampm'] or '').lower())
 
 
-def _ampm_of(text):
-    match = TIME_RE.search((text or '').lower())
-    return (match['ampm'] or '').lower() if match else ''
+def _fit_to(reading, ampm, *, before=None, after=None):
+    """Give a time printed without am/pm the other end's am/pm ("7-9 PM"), or, only if that would put the range
+    out of order, the opposite one ("11-1 PM" is 11 AM to 1 PM). Returns (time, confidence): sharing the
+    other end's am/pm is how flyers are written; switching it is a guess the host should check.
+
+    Returns None when neither keeps the range in order (e.g. "7 – midnight"); the caller then makes the same
+    flagged guess it makes for times with no am/pm at all.
+    """
+    in_order = (lambda value: value < before) if before is not None else (lambda value: value > after)
+    shared = reading.at(ampm)
+    if in_order(shared):
+        return shared, 1.0
+    switched = reading.at('a' if ampm == 'p' else 'p')
+    if in_order(switched):
+        return switched, GUESSED_AM_PM
+    return None
 
 
 def parse_flyer_times(start_text, end_text):
-    """Return (start, end, start_confidence, end_confidence)."""
+    """Return (start, end, start_confidence, end_confidence).
+
+    An am/pm printed on the flyer is never changed. A time without one takes the other end's am/pm when that
+    keeps the range in order; otherwise the opposite one, flagged for review. With no am/pm on either end,
+    times from 1 to 7 are read as evening, also flagged. An end that still isn't after the start (an event
+    that ends after midnight, which the form can't hold yet) is left empty, so it shows as missing.
+    """
     if start_text and not end_text:
         parts = RANGE_SPLIT_RE.split(start_text, maxsplit=1)
-        if len(parts) == 2 and TIME_RE.search(parts[1]):
+        # "7-9 PM", and "7 – midnight" / "10 AM to noon", whose end has no digits.
+        if len(parts) == 2 and (TIME_RE.search(parts[1]) or NAMED_TIME_RE.search(parts[1])):
             start_text, end_text = parts
-    # "7-9 PM": the start borrows the end's am/pm.
-    start, start_marked = _parse_time(start_text, default_ampm=_ampm_of(end_text) or None)
-    start_conf = 0.0
-    if start:
-        start_conf = 1.0 if start_marked or _ampm_of(end_text) or start.hour >= 13 else 0.6
-        if not start_marked and not _ampm_of(end_text) and 1 <= start.hour <= 7:
-            start = dtime(start.hour + 12, start.minute)  # "7" on an event flyer almost always means evening
-    end, end_marked = _parse_time(end_text, default_ampm=_ampm_of(start_text) or None)
-    end_conf = 0.0
-    if end:
-        end_conf = 1.0 if end_marked or _ampm_of(start_text) or end.hour >= 13 else 0.6
-        if start and end <= start and end.hour < 12 and dtime(end.hour + 12, end.minute) > start:
-            # "7 PM - 9": the end is in the evening too.
-            end = dtime(end.hour + 12, end.minute)
-            end_conf = min(end_conf, 0.8)
-        if start and end <= start:
-            end, end_conf = None, 0.0
+    start_reading, end_reading = _read_clock(start_text), _read_clock(end_text)
+
+    start, start_conf = None, 0.0
+    if start_reading:
+        fitted = None
+        if start_reading.is_definite:
+            fitted = start_reading.at(), 1.0
+        elif end_reading and end_reading.ampm:
+            fitted = _fit_to(start_reading, end_reading.ampm, before=end_reading.at())
+        if fitted:
+            start, start_conf = fitted
+        else:
+            start, start_conf = start_reading.at(), GUESSED_AM_PM
+            if 1 <= start.hour <= 7:
+                start = dtime(start.hour + 12, start.minute)  # "7" on an event flyer almost always means evening
+
+    end, end_conf = None, 0.0
+    if end_reading:
+        fitted = None
+        if end_reading.is_definite:
+            fitted = end_reading.at(), 1.0
+        elif start and start_reading.ampm:
+            fitted = _fit_to(end_reading, start_reading.ampm, after=start)
+        if fitted:
+            end, end_conf = fitted
+        else:
+            end, end_conf = end_reading.at(), GUESSED_AM_PM
+            if start and end <= start and end.hour < 12 and dtime(end.hour + 12, end.minute) > start:
+                end = dtime(end.hour + 12, end.minute)  # "7 - 9": the end is in the evening too
+    if start and end and end <= start:
+        end, end_conf = None, 0.0
     return start, end, start_conf, end_conf
 
 
