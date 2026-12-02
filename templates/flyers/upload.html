@@ -1,6 +1,6 @@
 {% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}Snap a flyer{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/host.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=2">{% endblock %}
 {% block content %}
 <nav class="crumbs" aria-label="Breadcrumb"><a href="{% url 'my_events' %}">My Events</a><span aria-hidden="true">›</span><a href="{% url 'create_event' %}">Create event</a><span aria-hidden="true">›</span><span>Snap a flyer</span></nav>
 <header class="host-header">
@@ -36,6 +36,6 @@
     </div>
     <p class="flyer-status" role="status" aria-live="polite" data-flyer-status></p>
   </form>
-  <script src="{% static 'radar/flyer-upload.js' %}" defer></script>
+  <script src="{% static 'radar/flyer-upload.js' %}?v=1" defer></script>
 {% endif %}
 {% endblock %}
