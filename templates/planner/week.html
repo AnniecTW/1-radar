@@ -1,0 +1,95 @@
+{% extends 'accounts/app_base.html' %}{% load static %}
+{% block title %}My Week{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-cards.css' %}?v=8"><link rel="stylesheet" href="{% static 'radar/planner.css' %}?v=3">{% endblock %}
+{% block content %}
+<header class="week-header">
+  <div>
+    <h1>My Week</h1>
+    <div class="week-switch">
+      <nav class="week-tabs" aria-label="Choose a week">
+        <a href="{% url 'my_week' %}"{% if not next_week %} aria-current="page"{% endif %}>This week</a>
+        <a href="{% url 'my_week' %}?week=next"{% if next_week %} aria-current="page"{% endif %}>Next week</a>
+      </nav>
+      <p class="week-lede">{{ plan.week.monday|date:"M j" }} – {{ week_end|date:"M j, Y" }} · Central Time</p>
+    </div>
+  </div>
+  <div class="week-actions">
+    <a class="week-button" href="{% url 'my_week_preferences' %}"><i data-lucide="sliders-horizontal" aria-hidden="true"></i>Free time &amp; goals</a>
+    <form method="post" action="{% url 'my_week_fill' %}">{% csrf_token %}{% if next_week %}<input type="hidden" name="week" value="next">{% endif %}<button class="week-button navy" type="submit" title="Add suggested events that fit your free time, without overlaps or going over your weekly goal">Fill open spots</button></form>
+    <a class="week-button solid" href="{% url 'my_week_export' %}{% if next_week %}?week=next{% endif %}" download><i data-lucide="calendar-plus" aria-hidden="true"></i>Export week (.ics)</a>
+  </div>
+</header>
+
+<div class="week-summary">
+  <div class="week-stat{% if over_events %} over{% endif %}"><strong>{{ event_count }} of {{ plan.preference.events_per_week }}</strong><span>Events this week</span></div>
+  <div class="week-stat{% if over_hours %} over{% endif %}"><strong>{{ hour_total }} of {{ plan.preference.hours_per_week }}</strong><span>Hours this week</span></div>
+  <div class="week-stat{% if plan.overlap_count %} over{% endif %}"><strong>{{ plan.overlap_count }}</strong><span>Events that overlap</span></div>
+  <div class="week-legend" aria-label="Legend">
+    <div>
+      <span><i class="swatch kind-host" aria-hidden="true"></i>Hosting</span>
+      <span><i class="swatch kind-going" aria-hidden="true"></i>Going</span>
+      <span><i class="swatch kind-waitlisted" aria-hidden="true"></i>Waitlisted</span>
+      <span><i class="swatch kind-planned" aria-hidden="true"></i>In my plan</span>
+    </div>
+    <div>
+      <span><i class="swatch swatch-overlap" aria-hidden="true"></i>Overlap</span>
+      <span><i class="swatch kind-planned is-outside" aria-hidden="true"></i>Outside free time</span>
+      <span><i class="swatch swatch-free" aria-hidden="true"></i>Your free time</span>
+    </div>
+  </div>
+</div>
+
+<div class="week-layout">
+  <section class="week-main" aria-label="Week calendar">
+    <div class="week-scroll week-calendar-frame">
+      <div class="week-calendar">
+        <div class="week-grid week-days">
+          <span></span>
+          {% for day in days %}<div class="week-day-head"><span>{{ day.name }}</span><b>{{ day.date|date:"j" }}</b></div>{% endfor %}
+        </div>
+        <div class="week-grid">
+          <div class="week-hours" style="height: {{ calendar_height }}px">
+            {% for hour in hours %}<span style="top: {{ hour.top }}px">{{ hour.label }} {{ hour.suffix }}</span>{% endfor %}
+          </div>
+          {% for day in days %}
+          <div class="week-column" style="height: {{ calendar_height }}px">
+            {% for slot in day.free %}<div class="week-free" style="top: {{ slot.top }}px; height: {{ slot.height }}px" aria-hidden="true"></div>{% endfor %}
+            {% for hour in hours %}<div class="week-line" style="top: {{ hour.top }}px" aria-hidden="true"></div>{% endfor %}
+            {% for block in day.blocks %}
+            <a class="week-event kind-{{ block.entry.kind }}{% if block.entry.overlaps_with %} is-overlap{% endif %}{% if not block.entry.fits %} is-outside{% endif %}{% if block.selected %} is-selected{% endif %}"
+               href="?{% if next_week %}week=next&amp;{% endif %}event={{ block.entry.event.pk }}#selected"{% if block.selected %} aria-current="true"{% endif %}
+               style="top: {{ block.top }}px; height: {{ block.height }}px; left: calc({{ block.left }}% + 1px); width: calc({{ block.width }}% - 2px)"
+               aria-label="{{ block.entry.event.title }}, {{ block.entry.event.start_at|date:'D' }} {{ block.entry.event.start_at|time:'g:i A' }} to {{ block.entry.event.end_at|time:'g:i A' }}, {{ block.kind_label|lower }}{% if block.entry.overlaps_with %}, overlaps another event{% endif %}{% if not block.entry.fits %}, outside your free time{% endif %}">
+              <strong>{{ block.entry.event.title }}</strong>
+              <span>{{ block.entry.event.start_at|time:"g:i A" }}</span>
+              {% if block.entry.kind == 'waitlisted' %}<em class="tag tag-waitlist">Waitlist</em>{% endif %}
+              {% if block.entry.overlaps_with %}<em class="tag tag-overlap">Overlap</em>{% endif %}
+              {% if not block.entry.fits %}<em class="tag tag-outside">Outside free time</em>{% endif %}
+            </a>
+            {% endfor %}
+            {% if popover and popover.day == forloop.counter0 %}{% include 'planner/_popover.html' %}{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <p class="week-note">Events you host or RSVP to always show here. Adding an event to your plan doesn’t RSVP you. Open the event to RSVP or get tickets.</p>
+  </section>
+
+  {% comment %}explore-page gives the cards the home page's card styles (event-cards.css).{% endcomment %}
+  <aside class="week-more explore-page" aria-labelledby="more-heading">
+    <h2 id="more-heading">More for you</h2>
+    <p class="week-note">Events that fit your free time come first.</p>
+    {% for card in cards %}
+    <div class="week-card-slot"{% if card.extra %} data-extra hidden{% endif %}>
+      {% if card.heading %}<h3 class="week-group">{{ card.heading }}</h3>{% endif %}
+      {% include 'planner/_suggestion.html' with entry=card.entry %}
+    </div>
+    {% empty %}
+    <p class="week-note">No other events this week right now. Check back as hosts add more.</p>
+    {% endfor %}
+    {% if cards|length > 7 %}<button class="week-button week-load-more" type="button" data-load-more>Load more</button>{% endif %}
+  </aside>
+</div>
+<script src="{% static 'radar/planner.js' %}?v=2" defer></script>
+{% endblock %}
