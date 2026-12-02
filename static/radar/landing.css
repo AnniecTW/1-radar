@@ -102,7 +102,8 @@ html{scroll-behavior:smooth}
 .home .card-row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px;scrollbar-width:none}
 .home .card-row::-webkit-scrollbar{display:none}
 /* landing.js sets --grid-card-width from the All upcoming events grid, so both show the same card width. */
-.home .card-row .event-card{flex:0 0 var(--grid-card-width,clamp(210px,calc((100% - 42px) / 4),270px));scroll-snap-align:start}
+/* Same width as the browse grid's cards, but never wider than on a large screen, so mid-size screens don't stretch them. */
+.home .card-row .event-card{flex:0 0 min(var(--grid-card-width,clamp(210px,calc((100% - 42px) / 4),260px)),260px);scroll-snap-align:start}
 .home .compact-row .compact-card{flex:0 0 clamp(310px,calc((100% - 28px) / 3),380px);scroll-snap-align:start}
 /* As many columns as fit (at least 200px each), filling the full width. */
 .home .event-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
