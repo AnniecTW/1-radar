@@ -2,7 +2,7 @@ import hashlib
 
 from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.cache import cache
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
@@ -163,6 +163,50 @@ def verify_user_email(token: str) -> User:
     user.is_campus_verified = get_campus_domain_for_email(user.email) is not None
     user.save(update_fields=['is_email_verified', 'is_campus_verified'])
     return user
+
+
+def sign_in_with_google(info: dict) -> tuple[User, bool]:
+    """Return (user, created) for a Google profile from google_oauth.fetch_user_info.
+
+    Google must have verified the email: only then is it safe to sign in to an existing account with that
+    email, or to treat it as verified on a new one. New accounts have no password (they can set one with
+    "Forgot password"). A campus email makes the account campus-verified, as email verification does.
+    """
+    email = (info.get('email') or '').strip().lower()
+    if not email or info.get('email_verified') not in (True, 'true'):
+        raise ValidationError('Google has not verified the email on this account, so it can’t be used to sign in.')
+    is_campus = get_campus_domain_for_email(email) is not None
+
+    user = User.objects.filter(email__iexact=email).first()
+    created = False
+    if user is None:
+        try:
+            with transaction.atomic():
+                user = User(email=email, first_name=(info.get('given_name') or '')[:150],
+                            last_name=(info.get('family_name') or '')[:150],
+                            is_email_verified=True, is_campus_verified=is_campus)
+                user.set_unusable_password()
+                user.save()
+                Profile.objects.create(user=user, display_name=(info.get('given_name') or info.get('name') or '')[:80])
+            created = True
+        except IntegrityError:
+            # The same email signed up at the same moment: use that account.
+            user = User.objects.filter(email__iexact=email).first()
+            if user is None:
+                raise
+    if not user.is_active:
+        raise PermissionDenied('This account is not active.')
+    if not created:
+        changed = []
+        if not user.is_email_verified:
+            user.is_email_verified = True
+            changed.append('is_email_verified')
+        if is_campus and not user.is_campus_verified:
+            user.is_campus_verified = True
+            changed.append('is_campus_verified')
+        if changed:
+            user.save(update_fields=changed)
+    return user, created
 
 
 # Password reset (FR-67). Link life is PASSWORD_RESET_TIMEOUT; the token stops working once the
