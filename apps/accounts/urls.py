@@ -5,6 +5,8 @@ from . import views
 urlpatterns = [
     path('login/', views.login_user, name='login'),
     path('signup/', views.signup_user, name='signup'),
+    path('google/login/', views.google_login, name='google_login'),
+    path('google/callback/', views.google_callback, name='google_callback'),
     path('password-reset/', views.request_password_reset, name='request_password_reset'),
     path('password-reset/<str:uidb64>/<str:token>/', views.confirm_password_reset, name='confirm_password_reset'),
     path('logout/', views.logout_user, name='logout'),
