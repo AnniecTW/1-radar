@@ -298,6 +298,6 @@ class NextWeekTests(MyWeekTestCase):
         week = self.week()
         self.assertContains(week, 'data-sidebar-pin')
         self.assertContains(week, 'data-sidebar-key="radar-sidebar-pinned"')
-        self.assertNotContains(week, 'sidebar-pinned"')
+        self.assertNotContains(week, 'shell-collapsible sidebar-pinned')
         home = self.client.get(reverse('dashboard'))
         self.assertContains(home, 'shell shell-collapsible sidebar-pinned" data-sidebar-key="radar-sidebar-pinned-home"')
