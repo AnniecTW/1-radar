@@ -193,6 +193,14 @@ FLYER_MAX_BYTES = 10 * 1024 * 1024
 # Register SITE_URL + /accounts/google/callback/ as an authorized redirect URI in Google Cloud Console.
 GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '')
 GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', '')
+# Content moderation (Azure AI Content Safety, apps/ai/moderation.py) for flyers, event covers and text, and
+# organization logos and text. Skipped until both values are set, and always during `manage.py test`.
+AZURE_CONTENT_SAFETY_ENDPOINT = os.environ.get('AZURE_CONTENT_SAFETY_ENDPOINT', '').strip()
+AZURE_CONTENT_SAFETY_KEY = os.environ.get('AZURE_CONTENT_SAFETY_KEY', '').strip()
+CONTENT_SAFETY_ENABLED = sys.argv[1:2] != ['test']
+# Severity is 0, 2, 4 or 6 per category; 4 ("medium") and above is blocked.
+CONTENT_SAFETY_BLOCK_SEVERITY = int(os.environ.get('CONTENT_SAFETY_BLOCK_SEVERITY', '4'))
+CONTENT_SAFETY_TIMEOUT = float(os.environ.get('CONTENT_SAFETY_TIMEOUT', '5'))
 
 # User uploads (organization logos, event covers).
 # With the SUPABASE_S3_* keys in .env they go to the shared Supabase Storage bucket, so everyone

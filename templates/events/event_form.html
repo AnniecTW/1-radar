@@ -182,7 +182,7 @@
     </div>
 
     <aside class="event-rail">
-      {% if flyer %}
+      {% if flyer and flyer.image %}
         <section class="flyer-original">
           <h2>Your flyer</h2>
           <a href="{{ flyer.image }}" target="_blank" rel="noopener"><img src="{{ flyer.image }}" alt="The flyer you uploaded"></a>

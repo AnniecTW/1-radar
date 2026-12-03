@@ -155,6 +155,18 @@ class DateAndTimeTests(SimpleTestCase):
                 self.assertEqual(got, day)
                 self.assertLess(confidence, 0.8)
 
+    def test_ranges_with_a_year_on_both_ends(self):
+        # Found in a live check: an exhibition flyer's "Nov 5, 2026 - Feb 27, 2027" came back empty.
+        for text, day in [('Nov 5, 2026 - Feb 27, 2027', date(2026, 11, 5)),
+                          ('Dec 20, 2026 – Jan 3, 2027', date(2026, 12, 20)),
+                          ('Dec 5 2026 to Dec 7 2026', date(2026, 12, 5)),
+                          ("Dec 5 '26 - Dec 7 '26", date(2026, 12, 5)),
+                          ('Sept 30, 2026 through Oct 2, 2026', date(2026, 9, 30))]:
+            with self.subTest(text=text):
+                got, confidence = parse_flyer_date(text, TODAY)
+                self.assertEqual(got, day)
+                self.assertLess(confidence, 0.8)
+
     def test_single_dates_are_not_mistaken_for_ranges(self):
         self.assertEqual(parse_flyer_date('2026-12-05', TODAY), (date(2026, 12, 5), 1.0))
         self.assertEqual(parse_flyer_date('12/5', TODAY), (date(2026, 12, 5), 1.0))
