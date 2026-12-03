@@ -40,30 +40,87 @@
         {% endif %}
       </nav>
       <div class="sidebar-spacer"></div>
-      {% comment %}Decoration only: the logo's radar with its red dot circling, a bird, a squirrel (the campus animal) and a cat. CSS-only (sidebar.css), and still for reduced motion.{% endcomment %}
+      {% comment %}Decoration only: a scanning radar, two birds, a squirrel (the campus animal) and a cat. Clicking the radar
+      sends a scan wave and the animals hop (sidebar-scene.js); still for reduced motion. Hidden from screen readers and
+      the tab order, since it does nothing useful.{% endcomment %}
       <div class="sidebar-radar" aria-hidden="true">
-        <svg viewBox="0 0 220 84">
-          <path class="radar-ground" d="M2 78H218"/>
-          <g transform="translate(14 6)">
-            <circle class="radar-ping" cx="28" cy="35" r="25"/>
-            <path class="radar-ring" d="M45.9 16.1A25.5 25.5 0 1 0 52.9 36"/>
-            <path class="radar-ring" d="M40 22A17 17 0 1 0 44.9 35"/>
-            <path class="radar-arrow" d="m16 33 24-9-11 23-2-11z" transform="translate(28 35) scale(.94) translate(-28 -35)"/>
-            <g class="radar-orbit"><circle cx="28" cy="9.5" r="3.6" fill="#f45143"/></g>
-          </g>
-          <g transform="translate(150 22)"><g class="radar-bird"><path class="radar-wings" d="M-7 0Q-3.5-5 0 0Q3.5-5 7 0"/></g></g>
-          <g transform="translate(96 78)"><g class="radar-squirrel"><g class="radar-hop">
-            <path d="M-3-1.5C-11-1-16-8-14-16C-12.5-22-6-25.5-2.5-22C0-19.5-2.5-16.5-5-15.5C-8-14-8-9-5-6.5C-4-5.5-2.5-5-1.5-5Z"/>
-            <path d="M-4 0C-6.5-4-5.5-10-.5-12C.5-14.5 2.5-16.5 5-16.8C7.5-17 9.2-15.2 9.6-13.2C10-11.8 9.4-10.8 8-10.6C7-10.4 6.4-9.6 6.6-8.8C7.6-8.2 8.4-7 7.6-6C6.8-5.2 6-5.4 5.4-4.4C5.2-3 6.4-1.6 6.6 0Z"/>
-            <path d="M4.4-16.4L5.2-20.2L7.2-16.6Z"/>
-            <circle class="radar-eye" cx="7.1" cy="-13.9" r=".85"/>
-          </g></g></g>
-          <g transform="translate(194 77)"><g class="radar-cat">
-            <path class="radar-tail" d="M-5.5-1C-11-1-12.5-6-9.5-10.5"/>
-            <path d="M-6 0C-7-5-5-10-1-11.5C-3-13-3-16-2-18L-1.5-21.5L1-18.6L4-21.5L4.5-17.5C6-15.5 5.5-12.5 3-11.5C5-9 6-4 5.5 0Z"/>
-            <circle class="radar-eye" cx="2.4" cy="-16" r=".8"/>
-          </g></g>
-        </svg>
+        <div class="rs">
+          <div class="rs-ground"></div>
+          <div class="rs-lane rs-near">
+            <div class="rs-bird">
+              <svg width="20" height="10" viewBox="0 0 20 10">
+                <path class="rs-wl" d="M0.8 5 Q5 -0.5 10 5" fill="none" stroke="#1B2A44" stroke-width="1.7" stroke-linecap="round"/>
+                <path class="rs-wr" d="M10 5 Q15 -0.5 19.2 5" fill="none" stroke="#1B2A44" stroke-width="1.7" stroke-linecap="round"/>
+                <ellipse cx="10" cy="5.6" rx="1.4" ry="1.1" fill="#1B2A44"/>
+              </svg>
+            </div>
+          </div>
+          <div class="rs-lane rs-far">
+            <div class="rs-bird">
+              <svg width="20" height="10" viewBox="0 0 20 10">
+                <path class="rs-wl" d="M0.8 5 Q5 -0.5 10 5" fill="none" stroke="#1B2A44" stroke-width="1.7" stroke-linecap="round"/>
+                <path class="rs-wr" d="M10 5 Q15 -0.5 19.2 5" fill="none" stroke="#1B2A44" stroke-width="1.7" stroke-linecap="round"/>
+                <ellipse cx="10" cy="5.6" rx="1.4" ry="1.1" fill="#1B2A44"/>
+              </svg>
+            </div>
+          </div>
+          <div class="rs-pulse"></div>
+          <button type="button" class="rs-btn rs-radar" tabindex="-1">
+            <div class="rs-sweep"></div>
+            <div class="rs-beam"></div>
+            <div class="rs-blip rs-blip1"></div>
+            <div class="rs-blip rs-blip2"></div>
+            <svg class="rs-rsvg" width="68" height="68" viewBox="0 0 68 68">
+              <circle class="rs-ring1" cx="34" cy="34" r="30" fill="none" stroke="#1B2A44" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="150 38.5"/>
+              <circle class="rs-ring2" cx="34" cy="34" r="21" fill="none" stroke="#1B2A44" stroke-width="2.3" stroke-linecap="round" stroke-dasharray="96 35.9"/>
+              <path class="rs-arrow" d="M46 22 L21 31.5 L31 36.5 L36 47 Z" fill="#1B2A44" stroke="#1B2A44" stroke-width="1.1" stroke-linejoin="round"/>
+              <circle class="rs-ping" cx="55.2" cy="12.8" r="4" stroke-width="1.5"/>
+              <circle class="rs-dot" cx="55.2" cy="12.8" r="4.2" stroke-width="2"/>
+            </svg>
+          </button>
+          <button type="button" class="rs-btn rs-squirrel" tabindex="-1">
+            <div class="rs-shadow"></div>
+            <div class="rs-jump">
+              <svg width="50" height="46" viewBox="0 0 50 46">
+                <g class="rs-sq-tail"><path d="M27 40 C11 43 6 28 13 20 C18 14 20 8 15 4.5 C25 2 32 13 27 22 C23.5 28 26 34 29 37 Z" fill="#1B2A44"/></g>
+                <g class="rs-sq-body">
+                  <ellipse cx="32" cy="32" rx="8.5" ry="10.5" fill="#1B2A44"/>
+                  <ellipse cx="33" cy="42.5" rx="7.5" ry="2.6" fill="#1B2A44"/>
+                  <g class="rs-sq-head">
+                    <ellipse cx="36" cy="18.5" rx="6.5" ry="6" fill="#1B2A44"/>
+                    <path d="M33 14.5 L33.6 7.5 L37.5 13 Z" fill="#1B2A44"/>
+                    <ellipse cx="41.8" cy="20.3" rx="2.6" ry="2" fill="#1B2A44"/>
+                    <circle class="rs-eye" cx="38.4" cy="17.4" r="1.15"/>
+                  </g>
+                  <ellipse class="rs-accent" cx="41" cy="29.2" rx="2.6" ry="3.1"/>
+                  <path d="M38.1 27.2 Q41 24.4 43.9 27.2 Z" fill="#1B2A44"/>
+                  <ellipse cx="38.6" cy="29.8" rx="2.2" ry="1.6" fill="#1B2A44"/>
+                </g>
+              </svg>
+            </div>
+          </button>
+          <button type="button" class="rs-btn rs-cat" tabindex="-1">
+            <div class="rs-shadow"></div>
+            <div class="rs-jump">
+              <svg width="40" height="50" viewBox="0 0 40 50">
+                <g class="rs-cat-tail"><path d="M26 47 C37 47 38.5 37 34 31" fill="none" stroke="#1B2A44" stroke-width="3.4" stroke-linecap="round"/></g>
+                <ellipse cx="18" cy="35" rx="10.5" ry="13.5" fill="#1B2A44"/>
+                <ellipse cx="18" cy="48" rx="9" ry="2.2" fill="#1B2A44"/>
+                <g class="rs-cat-head">
+                  <circle cx="19" cy="15" r="8.2" fill="#1B2A44"/>
+                  <path d="M11.5 11 L12.5 2.5 L18 8.5 Z" fill="#1B2A44"/>
+                  <g class="rs-cat-ear"><path d="M20.5 8 L26 2.5 L26.8 11 Z" fill="#1B2A44"/></g>
+                  <g class="rs-eyes">
+                    <ellipse class="rs-eye" cx="15.8" cy="15" rx="1.25" ry="1.7"/>
+                    <ellipse class="rs-eye" cx="22.4" cy="15" rx="1.25" ry="1.7"/>
+                  </g>
+                  <path class="rs-accent" d="M18 17.9 L20.2 17.9 L19.1 19.1 Z"/>
+                </g>
+              </svg>
+            </div>
+          </button>
+        </div>
       </div>
     </aside>
     {% load static %}<script src="{% static 'radar/sidebar-pin.js' %}?v=2" defer></script>
+    <script src="{% static 'radar/sidebar-scene.js' %}?v=1" defer></script>
