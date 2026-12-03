@@ -146,6 +146,14 @@ class HomePageTests(RecommendationTestCase):
         self.assertContains(response, 'Pick a few interests to get recommendations.')
         self.assertContains(response, reverse('preferences'))
 
+    def test_plan_your_weekend_opens_next_week_on_sunday(self):
+        from datetime import datetime
+        from apps.discovery.selectors import get_campus_timezone
+        tz = get_campus_timezone()
+        for day, url in ((12, reverse('my_week')), (13, reverse('my_week') + '?week=next')):  # Sat, Sun Dec 2026
+            with patch('django.utils.timezone.now', return_value=datetime(2026, 12, day, 20, tzinfo=tz)):
+                self.assertContains(self.client.get(reverse('dashboard')), f'class="rail-link" href="{url}"')
+
     def test_guests_see_no_recommended_row(self):
         self.client.logout()
         self.assertNotContains(self.client.get(reverse('dashboard')), 'Recommended for you')

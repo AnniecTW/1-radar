@@ -438,6 +438,8 @@ def show_landing_page(request: HttpRequest) -> HttpResponse:
         'maptiler_key': settings.MAPTILER_API_KEY,
         'weekend_summary': get_weekend_summary(now, campus_timezone),
         'recent_signups': count_recent_signups(now),
+        # On Sunday this weekend is almost over, so "Plan your weekend" opens next week.
+        'plan_weekend_url': reverse('my_week') + ('?week=next' if now.astimezone(campus_timezone).weekday() == 6 else ''),
     }
     # The carousels and the grid share many events, so their interest chips are loaded in one query.
     prefetch_related_objects(context['happening_today'] + context['this_weekend'] + trending + browse_events, 'interests')
