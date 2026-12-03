@@ -1,4 +1,5 @@
 import logging
+from uuid import UUID
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -579,7 +580,7 @@ def update_checkin_staff(request, event_id):
         raise Http404
     action = request.POST.get('action')
     try:
-        user_id = int(request.POST.get('user_id', ''))
+        user_id = UUID(request.POST.get('user_id', ''))
         if action == 'remove':
             remove_checkin_staff_assignment(actor=request.user, event_id=event_id, user_id=user_id)
             messages.success(request, 'Check-in staff removed from this event.')
@@ -588,4 +589,4 @@ def update_checkin_staff(request, event_id):
             messages.success(request, 'Check-in staff assigned to this event.')
     except (ValueError, ValidationError) as error:
         messages.error(request, ' '.join(error.messages) if hasattr(error, 'messages') else 'Choose a staff member.')
-    return redirect('edit_event', event_id=event_id)
+    return redirect(reverse('edit_event', args=[event_id]) + '#checkin-staff')

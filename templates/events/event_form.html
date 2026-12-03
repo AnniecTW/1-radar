@@ -205,7 +205,7 @@
   <ul>
     {% for person in checkin_staff.assigned %}
       <li>{{ person.profile.display_name|default:person.email }}
-        <form method="post" action="{% url 'update_checkin_staff' event.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="user_id" value="{{ person.pk }}"><button class="host-link" type="submit">Remove</button></form>
+        <form method="post" action="{% url 'update_checkin_staff' event.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="user_id" value="{{ person.pk }}"><button class="host-button" type="submit">Remove</button></form>
       </li>
     {% empty %}<li>No one is assigned yet.</li>{% endfor %}
   </ul>

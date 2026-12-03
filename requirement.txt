@@ -1,0 +1,95 @@
+accelerate==1.15.0
+annotated-doc==0.0.5
+annotated-types==0.8.0
+anthropic==2.7.0
+anyio==4.15.1
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.1.0
+asgiref==3.12.1
+boto3==1.43.125
+botocore==1.43.126
+certifi==2026.7.22
+cffi==2.1.1
+charset-normalizer==3.5.1
+click==8.5.0
+cloudpickle==3.1.2
+contourpy @ file:///opt/miniconda3/conda-bld/contourpy_1763643920606/work
+cryptography==50.0.2
+cycler @ file:///Users/ec2-user/croot/cycler_1766067932347/work
+dj-database-url==3.1.2
+Django==6.1.1
+django-allauth==65.19.7
+django-environ==0.14.0
+django-storages==1.14.6
+docstring_parser==0.18.0
+dotenv==0.9.9
+filelock==4.2.2
+fonttools @ file:///Users/ec2-user/croot/fonttools_1781075857652/work
+fsspec==2026.9.0
+GDAL==3.13.3
+gunicorn==26.2.0
+h11==0.16.0
+hf-xet==1.7.0
+httpcore2==2.14.0
+httpx2==2.14.0
+huggingface_hub==2.2.0
+idna==3.20
+Jinja2==3.1.6
+jiter==0.19.0
+jmespath==1.1.0
+joblib==1.6.0
+kiwisolver @ file:///Users/ec2-user/croot/kiwisolver_1786023793053/work
+markdown-it-py==4.2.0
+MarkupSafe==3.0.4
+matplotlib==3.11.1
+mdurl==0.1.2
+mpmath==1.3.0
+narwhals==2.28.0
+networkx==3.7
+numpy==2.5.3
+oauthlib==4.0.0
+opentelemetry-api==1.45.2
+packaging==26.3
+pgvector==0.5.1
+pillow @ file:///Users/ec2-user/croot/pillow_1783978869820/work
+psutil==7.2.2
+psycopg==3.3.8
+psycopg-binary==3.3.8
+psycopg2-binary==2.9.13
+pycparser==3.12
+pydantic==2.14.3
+pydantic_core==2.50.4
+Pygments==2.21.0
+PyJWT==2.15.1
+pyparsing @ file:///Users/ec2-user/croot/pyparsing_1786528369640/work
+python-dateutil @ file:///Users/ec2-user/buildout/croot/python-dateutil_1759952060416/work
+python-dotenv==1.2.4
+PyYAML==6.0.3
+regex==2026.9.29
+requests==2.34.2
+rich==15.0.0
+s3transfer==0.19.3
+safetensors==0.8.0
+scikit-learn==1.9.1
+scipy==1.18.1
+segno==1.6.6
+sentence-transformers==6.2.0
+setuptools==83.0.0
+shellingham==1.5.4
+six @ file:///Users/ec2-user/buildout/croot/six_1759951952559/work
+sniffio==1.3.1
+sqlparse==0.6.0
+sympy==1.14.0
+threadpoolctl==3.8.0
+tokenizers==0.23.3
+torch==2.14.1
+tornado @ file:///Users/ec2-user/croot/tornado_1788533481674/work
+tqdm==4.70.1
+transformers==5.20.1
+truststore==0.10.5
+typer==0.27.3
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+urllib3==2.8.0
+wheel==0.47.0
+whitenoise==6.12.0

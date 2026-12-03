@@ -1,4 +1,5 @@
 from urllib.parse import urlencode
+from uuid import UUID
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -77,7 +78,7 @@ def check_in_manually(request, event_id):
     event = _get_checkin_event_or_404(request.user, event_id)
     try:
         checkin = manual_check_in(
-            actor=request.user, event_id=event.pk, attendee_id=int(request.POST.get('attendee_id', ''))
+            actor=request.user, event_id=event.pk, attendee_id=UUID(request.POST.get('attendee_id', ''))
         )
     except PermissionDenied:
         raise Http404
