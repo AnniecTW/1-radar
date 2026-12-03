@@ -127,9 +127,26 @@ class CalendarTests(MyWeekTestCase):
         response = self.client.get(reverse('my_week'), {'event': going.pk})
         self.assertContains(response, 'Cancel your RSVP on the event page')
         self.assertNotContains(response, 'Remove from plan')
-        self.assertContains(response, 'class="week-popover')
+        self.assertContains(response, f'id="selected" role="dialog"')
         self.assertContains(response, f'href="{reverse("my_week")}" aria-label="Close"')
-        self.assertNotContains(self.week(), 'class="week-popover')
+        self.assertNotContains(self.week(), 'id="selected"')
+
+    def test_every_event_has_its_details_ready_so_opening_one_needs_no_reload(self):
+        self.prefer()
+        going = self.event('Resume Review', 10, 18, 20)
+        planned = self.event('Open Gym', 11, 18, 19, rsvp_required=False)
+        RSVP.objects.create(event=going, user=self.student, status=RSVP.Status.GOING)
+        RSVP.objects.create(event=planned, user=self.student, status=RSVP.Status.INTERESTED)
+        self.client.post(reverse('my_week_add', args=[planned.pk]))
+
+        body = self.week().content.decode()
+        self.assertEqual(body.count('role="dialog"'), 2)
+        self.assertEqual(body.count('role="dialog"'), body.count(' hidden role="dialog"'))  # all closed
+        self.assertIn(f'data-popover="{planned.pk}"', body)
+        self.assertIn('✓ Interested', body)  # planned events' RSVPs are read in one query, not per popover
+
+        body = self.client.get(reverse('my_week'), {'event': planned.pk}).content.decode()
+        self.assertEqual(body.count(' hidden role="dialog"'), 1)  # only the picked one is open
 
 
     def test_planned_event_says_how_to_go(self):

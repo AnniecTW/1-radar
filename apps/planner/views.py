@@ -131,41 +131,46 @@ def show_week(request):
     selected_id = request.GET.get('event', '')
     selected = next((entry for entry in plan.calendar if str(entry.event.pk) == selected_id), None)
     days, hours, height = _calendar_days(plan, selected.event.pk if selected else None, tz)
-    popover = None
+    # Every event's details are in the page, hidden until its block is clicked (planner.js), so opening one
+    # needs no reload. ?event= still opens one when the page loads, which also covers browsers without JavaScript.
+    planned = [entry.event.pk for entry in plan.calendar if entry.kind == PLANNED]
+    # One query for every planned event: whether the user already marked it Interested.
+    interested_ids = set(RSVP.objects.filter(user=request.user, event_id__in=planned, status=RSVP.Status.INTERESTED)
+                         .values_list('event_id', flat=True)) if planned else set()
     for index, day in enumerate(days):
         for block in day['blocks']:
-            if block['selected']:
-                # Beside the event: to the right on Monday to Thursday, to the left on the weekend side.
-                popover = {'day': index, 'side': 'right' if index < 4 else 'left',
-                           'top': max(0, min(block['top'], height - POPOVER_HEIGHT))}
+            block['popover'] = _popover(block, index, height, interested_ids)
 
     for entry in plan.suggestions:
         entry.overlap_text = f'Overlaps {_titles(entry.overlaps_with)}' if entry.overlaps_with else ''
-    selected_warnings = []
-    if selected:
-        if selected.overlaps_with:
-            selected_warnings.append(f'Overlaps {_titles(selected.overlaps_with)}. You can keep both.')
-        if not selected.fits:
-            selected_warnings.append('Outside your free time.')
-
     hour_total = plan.hour_total
     context = {
         **_shell(request.user), 'plan': plan, 'days': days, 'hours': hours, 'calendar_height': height,
-        'week_end': plan.week.days[-1], 'selected': selected, 'selected_warnings': selected_warnings,
-        'selected_kind_label': KIND_LABELS[selected.kind] if selected else '',
-        'is_planned': bool(selected and selected.kind == PLANNED),
-        # One small query, only when a planned event is open: whether the user already marked it Interested.
-        'selected_interested': bool(selected and selected.kind == PLANNED and RSVP.objects.filter(
-            user=request.user, event=selected.event, status=RSVP.Status.INTERESTED).exists()),
+        'week_end': plan.week.days[-1], 'selected': selected,
         'event_count': plan.event_count, 'hour_total': _hours_text(hour_total),
         'over_events': plan.event_count > preference.events_per_week,
         'over_hours': hour_total > preference.hours_per_week,
         'next_week': offset == 1, 'week_param': 'next' if offset else '',
-        'popover': popover, 'close_url': reverse('my_week') + ('?week=next' if offset else ''),
+        'close_url': reverse('my_week') + ('?week=next' if offset else ''),
         'cards': _suggestion_cards(plan.suggestions),
     }
     with timezone.override(tz):
         return render(request, 'planner/week.html', context)
+
+
+def _popover(block, day_index, height, interested_ids) -> dict:
+    """One calendar event's details: beside the event, to the right on Monday to Thursday and to the left on
+    the weekend side, kept inside the calendar."""
+    entry = block['entry']
+    warnings = []
+    if entry.overlaps_with:
+        warnings.append(f'Overlaps {_titles(entry.overlaps_with)}. You can keep both.')
+    if not entry.fits:
+        warnings.append('Outside your free time.')
+    return {
+        'side': 'right' if day_index < 4 else 'left', 'top': max(0, min(block['top'], height - POPOVER_HEIGHT)),
+        'warnings': warnings, 'is_planned': entry.kind == PLANNED, 'interested': entry.event.pk in interested_ids,
+    }
 
 
 def _suggestion_cards(suggestions) -> list[dict]:
