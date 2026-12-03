@@ -146,6 +146,30 @@ class HomePageTests(RecommendationTestCase):
         self.assertContains(response, 'Pick a few interests to get recommendations.')
         self.assertContains(response, reverse('preferences'))
 
+    def test_a_category_chip_gets_only_the_results_grid(self):
+        jazz = self.make_event('Jazz Night')
+        jazz.interests.add(self.music)
+        self.make_event('Taco Tuesday').interests.add(self.food)
+        EventSave.objects.create(user=self.fan, event=jazz)
+
+        response = self.client.get(reverse('dashboard'), {'category': 'music', 'partial': 'browse'})
+        self.assertContains(response, 'id="browse"')
+        self.assertContains(response, 'Jazz Night')
+        self.assertNotContains(response, 'Taco Tuesday')
+        self.assertContains(response, 'aria-pressed="true"')  # the saved heart
+        self.assertNotContains(response, 'id="hero-title"')  # no hero, carousels, map or rail
+        self.assertContains(self.client.get(reverse('dashboard'), {'partial': 'browse'}), 'Taco Tuesday')
+        # A search loads the whole page, as before.
+        self.assertContains(self.client.get(reverse('dashboard'), {'q': 'jazz', 'partial': 'browse'}),
+                            'id="hero-title"')
+
+    def test_the_chosen_category_chip_clears_it_and_keeps_the_search(self):
+        self.make_event('Jazz Night').interests.add(self.music)
+        response = self.client.get(reverse('dashboard'), {'category': 'music', 'q': 'jazz'})
+        self.assertContains(response, 'data-category="music" href="/?q=jazz"')
+        response = self.client.get(reverse('dashboard'), {'category': 'music'})
+        self.assertContains(response, 'data-category="music" href="/"')
+
     def test_plan_your_weekend_opens_next_week_on_sunday(self):
         from datetime import datetime
         from apps.discovery.selectors import get_campus_timezone
