@@ -35,7 +35,7 @@
         <a class="topbar-brand" href="{% url 'dashboard' %}" aria-label="RADAR home">RADAR</a>
         {% block topbar_search %}
         {% comment %}One search for the whole app. Results show on the home page; topbar_search is filled in there to keep the query and filters.{% endcomment %}
-        <form class="search" action="{% url 'dashboard' %}#browse" method="get" role="search">
+        <form class="search" action="{% url 'dashboard' %}" method="get" role="search">
           <i data-lucide="search" aria-hidden="true"></i>
           <label class="visually-hidden" for="topbar-q">Search events</label>
           <input id="topbar-q" type="search" name="q" value="{{ topbar_search.q }}" maxlength="100" placeholder="Search events, places, people, or keywords…" aria-describedby="search-privacy-hint">

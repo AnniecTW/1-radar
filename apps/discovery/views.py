@@ -387,6 +387,24 @@ def turn_off_recommendation_location(request: HttpRequest) -> JsonResponse:
     return response
 
 
+def _render_browse_section(request: HttpRequest, now, campus_timezone, categories, category_slug: str) -> HttpResponse:
+    """Only the home page's category grid (discovery/_browse.html), for a category chip clicked on the page
+    (landing.js): the carousels, map and rail don't change with the category, so they aren't rebuilt."""
+    browse_events = list_browse_events(now, category_slug, '')
+    prefetch_related_objects(browse_events, 'interests')
+    interest_ids = set()
+    context = {
+        'selected_category': next((interest for interest in categories if interest.slug == category_slug), None),
+        'search_text': '', 'browse_events': browse_events, 'search_link_query': '',
+    }
+    if request.user.is_authenticated:
+        interest_ids = set(request.user.interests.values_list('interest_id', flat=True))
+        context['saved_event_ids'] = list_saved_event_ids(request.user, browse_events)
+    label_card_highlights([browse_events], now, interest_ids, {event.pk for event in get_trending_events(now)})
+    with timezone.override(campus_timezone):
+        return render(request, 'discovery/_browse.html', context)
+
+
 @require_http_methods(['GET'])
 def show_landing_page(request: HttpRequest) -> HttpResponse:
     """The home page (FR-50). Guests and signed-in users share one layout; only the actions differ."""
@@ -397,6 +415,8 @@ def show_landing_page(request: HttpRequest) -> HttpResponse:
     if category_slug not in {interest.slug for interest in categories}:
         category_slug = ''
     search_text, search_error = _read_search_request(request)
+    if request.GET.get('partial') == 'browse' and not search_text and not search_error:
+        return _render_browse_section(request, now, campus_timezone, categories, category_slug)
     semantic_search = request.GET.get('semantic') == '1'
     home_lists = get_home_event_lists(now, campus_timezone, category_slug, include_browse=not search_text)
     started = time.perf_counter()
@@ -438,6 +458,8 @@ def show_landing_page(request: HttpRequest) -> HttpResponse:
         'maptiler_key': settings.MAPTILER_API_KEY,
         'weekend_summary': get_weekend_summary(now, campus_timezone),
         'recent_signups': count_recent_signups(now),
+        # On Sunday this weekend is almost over, so "Plan your weekend" opens next week.
+        'plan_weekend_url': reverse('my_week') + ('?week=next' if now.astimezone(campus_timezone).weekday() == 6 else ''),
     }
     # The carousels and the grid share many events, so their interest chips are loaded in one query.
     prefetch_related_objects(context['happening_today'] + context['this_weekend'] + trending + browse_events, 'interests')

@@ -88,14 +88,15 @@ if (categoryRow && moreMenu) {
 }
 
 // Card rows (e.g. Recommended for you) use the same card width as the All upcoming events grid.
-const browseGrid = document.querySelector('#browse .event-grid');
+// The grid is looked up each time because a category chip swaps it for a new one.
 const homeMain = document.querySelector('.home-main');
-if (browseGrid && homeMain) {
+if (homeMain) {
   const syncCardWidth = () => {
-    const columnWidth = parseFloat(getComputedStyle(browseGrid).gridTemplateColumns);
+    const browseGrid = document.querySelector('#browse .event-grid');
+    const columnWidth = browseGrid && parseFloat(getComputedStyle(browseGrid).gridTemplateColumns);
     if (columnWidth) homeMain.style.setProperty('--grid-card-width', `${columnWidth}px`);
   };
-  new ResizeObserver(syncCardWidth).observe(browseGrid);
+  new ResizeObserver(syncCardWidth).observe(homeMain);
   syncCardWidth();
 }
 
@@ -194,4 +195,120 @@ if (mapElement && window.maplibregl && mapElement.dataset.maptilerKey) {
   if (Array.isArray(userLocation)) showUserLocation(userLocation);
   // Show the most popular event straight away, like a preview of what the full map offers.
   else if (busiest) map.once('load', () => busiest.marker.togglePopup());
+}
+
+// Category chips, Clear filters and the weekend card's category links swap only the results grid: the server sends just that
+// section (?partial=browse) and the carousels, map and rail stay as they are. Grids fetched in the last minute
+// are reused; saving an event clears them. The address changes too, so reloading or sharing shows the same
+// category. Search results keep loading the whole page (their category links include the search).
+{
+  const homeMain = document.querySelector('.home-main');
+  const searching = new URLSearchParams(location.search).has('q');
+  if (homeMain && !searching) {
+    const CACHE_MS = 60000;
+    const cache = new Map();
+    homeMain.addEventListener('submit', () => cache.clear(), true);
+    let latestRequest = 0;
+
+    const pageUrl = (slug) => (slug ? `/?category=${encodeURIComponent(slug)}` : '/');
+
+    // Marks the chosen category in the chip row and the More menu, and keeps the top-bar search inside it.
+    const showSelected = (slug) => {
+      document.querySelectorAll('.category-row a[data-category]').forEach((link) => {
+        link.classList.toggle('selected', link.dataset.category === slug);
+      });
+      const more = document.querySelector('.category-row .chip-more');
+      const summary = more?.querySelector('summary');
+      if (summary) {
+        // Categories that only live in More (no data-slug) show their name on the More button when chosen.
+        const onlyInMore = [...more.querySelectorAll('.chip-menu-list a[data-category]:not([data-slug])')]
+          .find((link) => link.dataset.category === slug);
+        summary.classList.toggle('selected', Boolean(onlyInMore));
+        const label = [...summary.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+        if (label) label.textContent = onlyInMore ? onlyInMore.textContent.trim() : 'More';
+        more.open = false;
+      }
+      window.dispatchEvent(new Event('resize')); // fold the chips again so the chosen one stays visible
+      const search = document.querySelector('form.search[role="search"]');
+      if (search) {
+        search.querySelectorAll('input[type="hidden"][name="category"]').forEach((input) => input.remove());
+        if (slug) {
+          const input = document.createElement('input');
+          Object.assign(input, { type: 'hidden', name: 'category', value: slug });
+          search.append(input);
+        }
+      }
+    };
+
+    const loadSection = async (slug) => {
+      const url = new URL('/', location.origin);
+      if (slug) url.searchParams.set('category', slug);
+      url.searchParams.set('partial', 'browse');
+      const hit = cache.get(url.href);
+      if (hit && Date.now() - hit.at < CACHE_MS) return hit.html;
+      const response = await fetch(url, { headers: { Accept: 'text/html' } });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const html = await response.text();
+      cache.set(url.href, { at: Date.now(), html });
+      return html;
+    };
+
+    document.addEventListener('click', async (event) => {
+      const link = event.target.closest('a[data-category]');
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      // Clicking the chosen category again clears it.
+      const slug = link.closest('.category-row') && link.classList.contains('selected') ? '' : link.dataset.category;
+      const request = ++latestRequest;
+      showSelected(slug);
+      const current = document.getElementById('browse');
+      current?.setAttribute('aria-busy', 'true');
+      let html;
+      try {
+        html = await loadSection(slug);
+      } catch {
+        location.assign(link.href); // fall back to loading the page
+        return;
+      }
+      if (request !== latestRequest) return; // a newer click replaced this one
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      const section = template.content.querySelector('#browse');
+      if (!section) { location.assign(link.href); return; }
+      // Without JavaScript a Save button returns to its "next" page, so point it at the page, not the section.
+      section.querySelectorAll('input[name="next"]').forEach((input) => { input.value = pageUrl(slug); });
+      // Moving the list makes the browser shift the page to follow what was on screen, so note where it was.
+      const scrollTop = window.scrollY;
+      document.getElementById('browse')?.remove();
+      // Like the page itself: a chosen category's grid comes first, the full list comes after the carousels.
+      if (slug) homeMain.prepend(section); else homeMain.append(section);
+      window.lucide?.createIcons();
+      history.replaceState(null, '', pageUrl(slug));
+      // The page stays where it was, so you can pick another category right away. Two exceptions: Clear filters,
+      // clicked further down a long list, goes back to the chips; the weekend card (below the list on phones)
+      // shows the list when it isn't on screen.
+      window.scrollTo({ top: scrollTop, behavior: 'instant' });
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const chips = document.querySelector('[data-category-row]');
+      const top = section.getBoundingClientRect().top;
+      if (current?.contains(link) && chips && chips.getBoundingClientRect().top < 0) {
+        chips.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      } else if (!current?.contains(link) && !link.closest('.category-row') && (top < 0 || top > window.innerHeight - 120)) {
+        section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      }
+    });
+  }
+}
+
+// Clearing the top-bar search box (or its ×) on search results drops the search and keeps the chosen category.
+{
+  const params = new URLSearchParams(location.search);
+  const input = document.querySelector('form.search[role="search"] input[name="q"]');
+  if (input && params.get('q')) {
+    input.addEventListener('input', () => {
+      if (input.value.trim()) return;
+      const category = params.get('category');
+      location.assign(category ? `/?category=${encodeURIComponent(category)}` : '/');
+    });
+  }
 }
