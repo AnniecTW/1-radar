@@ -1,0 +1,149 @@
+/* My Week (templates/planner/). Colors: hosting green, going navy, waitlisted navy outline, planned light blue.
+   Overlap is an orange border and outside free time is a striped fill, so both can show on any kind. */
+.week-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.week-switch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}
+.week-switch .week-lede{margin:0}
+.week-tabs{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:20px;background:var(--white)}
+.week-tabs a{min-height:32px;padding:0 14px;display:inline-flex;align-items:center;border-radius:16px;color:var(--body);font-size:13.5px;font-weight:600}
+.week-tabs a[aria-current]{background:var(--navy);color:var(--white)}
+.main .week-tabs a[aria-current]:hover{color:var(--white)}
+.week-header h1{font-size:40px;line-height:1.05;font-weight:700;letter-spacing:-.02em;margin-top:6px}
+.week-lede{margin-top:6px;color:var(--body);font-size:16px}
+.week-note{color:var(--muted);font-size:13px}
+.week-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.week-actions form{display:contents}
+.week-button{min-height:40px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;border:1.5px solid #cdbfb2;border-radius:22px;background:transparent;color:var(--ink);font:600 14px 'Outfit',sans-serif;cursor:pointer}
+.week-button svg{width:18px;height:18px}
+.week-button.navy{border-color:var(--navy);color:var(--navy)}
+.week-button.solid{border-color:var(--accent);background:var(--accent);color:var(--white)}
+.main a.week-button.solid:hover,.week-button.solid:hover{background:var(--accent-text);color:var(--white)}
+.week-button.danger{color:var(--error)}
+.week-link{min-height:44px;padding:0 6px;display:inline-flex;align-items:center;color:var(--body);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.week-warning{display:block;margin-top:4px;color:var(--accent-text);font-size:13.5px;font-weight:600}
+.week-muted-warning{margin-top:4px;color:var(--muted);font-size:12.5px;font-weight:600}
+.week-scroll{overflow-x:auto}
+
+/* Preferences */
+.week-setup{max-width:980px;display:flex;flex-direction:column}
+.week-setup section{padding:24px 0;border-top:1px solid var(--line)}
+.week-setup h2{font-size:20px;font-weight:700}
+.week-setup .week-note{margin:4px 0 16px}
+.week-interests{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.week-interest{min-height:36px;padding:0 14px;display:inline-flex;align-items:center;border-radius:18px;background:#f0e6da;font-size:14.5px;font-weight:500}
+.week-interests .week-link{color:var(--accent-text);font-weight:600}
+.week-slots{border-collapse:separate;border-spacing:6px;margin:-6px}
+.week-slots th{font-size:14px;font-weight:600;text-align:center}
+.week-slots tbody th{width:110px;padding-right:6px;text-align:left}
+.week-slots tbody th b{display:block;font-size:14.5px;font-weight:600}
+.week-slots tbody th small{color:var(--muted);font-size:12.5px;font-weight:400}
+.week-slot{display:block;cursor:pointer}
+.week-slot input{position:absolute;opacity:0;pointer-events:none}
+.week-slot>span{width:84px;min-height:40px;display:flex;align-items:center;justify-content:center;border:1.5px solid #cdbfb2;border-radius:10px;background:var(--white);color:var(--muted);font-weight:600;font-size:13px}
+.week-slot>span i::before{content:'–';font-style:normal}
+.week-slot input:checked+span{border-color:var(--navy);background:var(--navy);color:var(--white)}
+.week-slot input:checked+span i::before{content:'Free'}
+.week-slot input:focus-visible+span{outline:2px solid var(--navy);outline-offset:2px}
+.week-limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.week-limit{padding:16px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;border:1px solid var(--line);border-radius:16px;background:var(--white)}
+.week-limit label b{display:block;font-weight:600}
+.week-limit label small{color:var(--muted);font-size:13px}
+.week-limit .field-error{flex-basis:100%}
+.week-stepper{display:flex;align-items:center;gap:10px}
+.week-stepper button{width:44px;height:44px;padding:0;border:1.5px solid #cdbfb2;border-radius:50%;background:transparent;color:var(--ink);font:600 20px 'Outfit',sans-serif;cursor:pointer}
+.week-stepper input{width:56px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--white);color:var(--ink);font:700 22px 'Outfit',sans-serif;text-align:center;-moz-appearance:textfield}
+.week-stepper input::-webkit-inner-spin-button,.week-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.week-setup-footer{padding:20px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--line)}
+
+/* Summary and legend */
+.week-summary{padding:16px 0;display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px 40px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.week-stat strong{display:block;font-size:26px;line-height:1.1}
+.week-stat span{color:var(--muted);font-size:14px}
+.week-stat.over strong{color:var(--accent-text)}
+.week-legend{flex:1 1 320px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;color:var(--body);font-size:13px}
+.week-legend div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 16px}
+.week-legend span{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:14px;height:14px;border-radius:4px;border:1.5px solid}
+.swatch-overlap{border:3px solid #c2410c;background:var(--white)}
+.swatch-free{border:1px solid var(--line);background:var(--white)}
+
+/* Calendar */
+.week-layout{display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px}
+.week-main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px}
+/* The selected event's details float beside it, over the calendar. */
+.week-popover{position:absolute;z-index:5;width:290px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:14px;background:var(--white);box-shadow:0 14px 36px rgba(16,41,66,.18);scroll-margin:20px}
+.week-popover.side-right{left:calc(100% + 6px)}
+.week-popover.side-left{right:calc(100% + 6px)}
+.week-popover strong{padding-right:28px;font-size:16px;font-weight:600;line-height:1.3}
+.week-popover-when{color:var(--body);font-size:13.5px}
+.week-popover .week-warning{margin-top:2px;font-size:13px}
+.week-popover-close{position:absolute;top:8px;right:8px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:var(--muted)}
+.week-popover-close svg{width:17px;height:17px}
+.main a.week-popover-close:hover{background:var(--cream);color:var(--ink)}
+.week-popover-actions{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.week-popover-actions form{display:contents}
+.week-popover .week-badge{min-height:32px;padding:0 12px;font-size:13px}
+.week-popover .week-link{min-height:32px}
+.week-popover .week-button{min-height:34px;padding:0 14px;font-size:13px}
+.week-badge{min-height:44px;padding:0 14px;display:inline-flex;align-items:center;border-radius:22px;font-size:14px;font-weight:600}
+.week-badge.kind-host{background:#1e5636;color:var(--white)}
+.week-badge.kind-going{background:#e2eee6;color:#1e5636}
+.week-badge.kind-waitlisted{border:1.5px solid var(--navy);color:var(--navy)}
+.week-badge.kind-planned{background:var(--cream);color:var(--body)}
+.week-calendar-frame{border:1px solid var(--line);border-radius:18px;background:#fffdf9}
+.week-calendar{min-width:760px}
+.week-grid{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr))}
+.week-days{border-bottom:1px solid var(--line)}
+.week-day-head{padding:10px 4px;text-align:center}
+.week-day-head span{display:block;color:var(--muted);font-size:12.5px;font-weight:600}
+.week-day-head b{font-size:19px}
+.week-hours{position:relative}
+.week-hours span{position:absolute;right:7px;margin-top:2px;color:var(--muted);font-size:11.5px;white-space:nowrap}
+.week-column{position:relative;border-left:1px solid #e6dace;background:#f4ece3}
+.week-free{position:absolute;left:0;right:0;background:var(--white)}
+.week-line{position:absolute;left:0;right:0;height:1px;background:#e6dace}
+.week-event{position:absolute;padding:4px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;overflow:hidden;border:1.5px solid;border-radius:8px;font:500 11px/1.2 'Outfit',sans-serif}
+.week-event strong{font-size:12px;font-weight:600}
+.week-event .tag{padding:1px 5px;border-radius:6px;font-size:10.5px;font-style:normal;font-weight:700}
+.tag-waitlist{background:var(--navy);color:var(--white)}
+.tag-overlap{background:#c2410c;color:var(--white)}
+.tag-outside{background:var(--white);color:var(--body)}
+.main a.week-event:hover{color:inherit;filter:brightness(.96)}
+.week-event.is-selected{box-shadow:0 0 0 2px var(--white),0 0 0 4px var(--navy);z-index:1}
+.kind-host{--fill:#1e5636;--stripe:#3b7656;--edge:#1e5636;color:var(--white)}
+.kind-going{--fill:#102a4c;--stripe:#2c4a72;--edge:#102a4c;color:var(--white)}
+.kind-waitlisted{--fill:#ffffff;--stripe:#dde3ec;--edge:#102a4c;color:var(--navy);border-width:2px}
+.kind-planned{--fill:#e1e8f0;--stripe:#b7c6d8;--edge:#7390b3;color:var(--navy)}
+.week-event,.swatch[class*=kind-]{background:var(--fill);border-color:var(--edge)}
+.main a.week-event.kind-host:hover,.main a.week-event.kind-going:hover{color:var(--white)}
+.main a.week-event.kind-waitlisted:hover,.main a.week-event.kind-planned:hover{color:var(--navy)}
+.is-outside.week-event,.swatch.is-outside{background:repeating-linear-gradient(135deg,var(--fill) 0 6px,var(--stripe) 6px 12px)}
+.swatch.is-outside{background:repeating-linear-gradient(135deg,var(--fill) 0 3px,var(--stripe) 3px 6px)}
+.week-event.is-overlap{border:3px solid #c2410c}
+
+/* More for you: the home page's compact cards (event-cards.css), with how each fits the user's week. */
+.week-more{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.week-more h2{font-size:20px;font-weight:700}
+.week-more>.week-note{margin-top:-6px}
+.week-group{margin-top:6px;color:var(--body);font-size:14px;font-weight:700}
+.week-card .compact-image{flex-basis:84px;min-height:84px}
+.week-card.is-outside{border-style:dashed;border-color:#cdbfb2;background:#f8f4ef;box-shadow:none}
+.week-card.is-outside .compact-image{opacity:.75}
+.week-fit{display:flex;align-items:center;gap:5px;margin:3px 0 0;color:#1e5636;font-size:11.5px;font-weight:600;min-width:0}
+.week-fit svg{width:13px;height:13px;flex:none}
+.week-fit span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.week-fit.is-outside{color:var(--muted)}
+.week-fit.is-overlap{color:var(--accent-text)}
+.week-card .compact-footer{padding-top:6px}
+.week-why{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;color:#596577;font-size:11px}
+.week-reason{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chip-tag{flex:none;padding:2px 7px;border-radius:9px;background:#f0e6da;color:#5c3a1e;font-size:11px;font-weight:600}
+.week-card form{flex:none}
+.week-card-slot{display:flex;flex-direction:column;gap:10px}
+.week-card-slot[hidden]{display:none}
+.week-load-more{align-self:center;margin-top:4px}
+
+@media (max-width:620px){
+  .week-header h1{font-size:32px}
+  .week-legend{align-items:flex-start}
+  .week-legend div{justify-content:flex-start}
+}

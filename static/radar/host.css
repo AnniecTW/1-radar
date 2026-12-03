@@ -237,3 +237,30 @@ fieldset.review-check,fieldset.review-missing{padding:10px 12px;border-radius:12
 .review-missing .review-note{color:var(--error)}
 .message.warning{background:#fdf0dc;color:#7a4a00}
 .field-row:has(.review-note){align-items:flex-start}
+
+/* Create Event › When › "Also on": extra dates published as separate events. One card per date. */
+.also-on{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
+.also-on-label{margin:0;font-weight:600;color:var(--ink)}
+.also-on > .field-help{margin:4px 0 0}
+.also-on-list{display:flex;flex-direction:column;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.also-on-list:empty{display:none}
+.also-on-row{display:flex;flex-direction:column;gap:12px;padding:14px 14px 14px 16px;border:1px solid var(--line);border-radius:16px;background:#fffdf9}
+.also-on-line{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 14px}
+.also-on-field{display:flex;flex-direction:column;gap:6px;flex:0 1 190px;min-width:0}
+.also-on-field.time{flex-basis:130px}
+.also-on-field.description{flex:none;width:100%}
+.also-on-field > span{font-size:13.5px;font-weight:600;color:var(--ink)}
+.also-on-field input,.also-on-field textarea{box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:1.5px solid #cdbfb2;border-radius:12px;background:var(--white);font:inherit;color:var(--ink)}
+.also-on-field textarea{padding:10px 12px;min-height:64px;resize:vertical;line-height:1.45}
+.also-on.has-error .also-on-field input[type=date]{border-color:var(--error)}
+.also-on-day{flex:1 1 120px;min-width:0;padding-bottom:12px;font-size:14px;color:var(--muted)}
+.also-on-remove{display:inline-flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:50%;background:#f6e3d6;color:var(--error);cursor:pointer}
+.also-on-remove:hover{background:#efd2bf}
+.also-on-remove:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.also-on-remove svg{width:18px;height:18px}
+.also-on-footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}
+.also-on-add svg{width:16px;height:16px}
+.also-on-add[disabled]{opacity:.5;cursor:not-allowed}
+.also-on .field-error{margin:8px 0 0}
+.also-on-note{margin:10px 0 0}
+@media(max-width:560px){.also-on-field{flex:1 1 100%}.also-on-field.time{flex:1 1 40%}.also-on-day{padding-bottom:0}}

@@ -14,7 +14,7 @@ from apps.events.models import Event
 from apps.events.tests.test_my_events import HostTestCase
 from apps.flyers.extraction import ExtractionError
 from apps.flyers.models import FlyerUpload
-from apps.flyers.tests.test_extraction import png_bytes
+from apps.flyers.tests.test_extraction import png_bytes, png_header_only
 from apps.interests.models import Interest
 from apps.venues.models import Venue
 
@@ -110,6 +110,14 @@ class SnapAFlyerTests(HostTestCase):
         self.assertContains(response, 'Upload a JPG, PNG or WebP', status_code=400)
         call.assert_not_called()
         self.assertFalse(FlyerUpload.objects.exists())
+
+    def test_an_oversized_image_is_refused_without_using_a_read(self):
+        huge = SimpleUploadedFile('flyer.png', png_header_only(10_000, 10_000).read(), content_type='image/png')
+        with mock.patch(CALL_MODEL) as call:
+            response = self.client.post(reverse('upload_flyer'), {'flyer': huge})
+        self.assertContains(response, '64 megapixels', status_code=400)
+        call.assert_not_called()
+        self.assertFalse(FlyerUpload.objects.exists())  # nothing stored, and the daily count is untouched
 
     @override_settings(FLYER_DAILY_LIMIT=1)
     def test_daily_limit(self):

@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVectorField
 from django.db.models import F, Q
+from django.utils import timezone
 from pgvector.django import HnswIndex, VectorField
 
 
@@ -64,6 +65,8 @@ class Event(models.Model):
     checkin_qr_secret = models.CharField(max_length=64, blank=True)
     published_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    # Soft delete: set when a host deletes a draft that was once public. Hidden from everyone but platform staff.
+    deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -155,7 +158,8 @@ class EventReport(models.Model):
         DISMISSED = 'dismissed'
 
     id = models.BigAutoField(primary_key=True)
-    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='reports')
+    # PROTECT: a reported event can't be deleted for good, so the report is always kept.
+    event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name='reports')
     reported_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
     reason = models.CharField(max_length=30, choices=Reason.choices)
     details = models.TextField(blank=True)
@@ -168,6 +172,46 @@ class EventReport(models.Model):
 
     def __str__(self):
         return f'{self.reason} report on {self.event}'
+
+
+class EventTakedown(models.Model):
+    """One time staff took an event down. The event is a draft until staff approve an edited version (takedowns.py)."""
+
+    class Status(models.TextChoices):
+        DOWN = 'down'  # Waiting for the host to edit and submit it, including after a rejection.
+        IN_REVIEW = 'in_review', 'In review'
+        RESTORED = 'restored'
+
+    id = models.BigAutoField(primary_key=True)
+    event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name='takedowns')
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DOWN)
+    # What attendees could see when the event was taken down, and in the last version staff rejected.
+    content = models.JSONField()
+    rejected_content = models.JSONField(null=True, blank=True)
+    taken_down_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    taken_down_at = models.DateTimeField(default=timezone.now)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    # The latest review. The note is shown to the host.
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_note = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['event'], condition=~Q(status='restored'), name='one_open_takedown_per_event'
+            ),
+        ]
+
+    def __str__(self):
+        return f'Takedown of {self.event} ({self.status})'
 
 
 class EventCheckInStaff(models.Model):

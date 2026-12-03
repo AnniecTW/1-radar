@@ -16,6 +16,11 @@ class Notification(models.Model):
         FOLLOWED_ORG_NEW_EVENT = 'followed_org_new_event'
         EVENT_REPORTED = 'event_reported'  # To platform admins (staff) only.
         REPORT_REVIEWED = 'report_reviewed'  # To the person who reported; payload['decision'].
+        EVENT_TAKEN_DOWN = 'event_taken_down'  # To attendees.
+        EVENT_RESTORED = 'event_restored'  # To attendees.
+        HOST_EVENT_TAKEN_DOWN = 'host_event_taken_down'  # To hosts; payload['reasons'].
+        HOST_EDIT_REVIEWED = 'host_edit_reviewed'  # To hosts; payload['decision'] and ['note'].
+        EVENT_RESUBMITTED = 'event_resubmitted'  # To platform admins (staff) only.
 
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications')

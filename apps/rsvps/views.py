@@ -59,6 +59,7 @@ def show_ticket(request: HttpRequest, event_id) -> HttpResponse:
     ticket = (
         Ticket.objects.select_related('rsvp__event', 'rsvp__event__organization')
         .filter(rsvp__event_id=event_id, rsvp__user=request.user, rsvp__status=RSVP.Status.GOING)
+        .exclude(rsvp__event__status=Event.Status.DRAFT)  # Taken down by staff.
         .first()
     )
     if ticket is None:

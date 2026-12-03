@@ -1,7 +1,7 @@
 {% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}{% if event %}Edit {{ event.title|default:"draft" }}{% else %}Create Event{% endif %}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'radar/host.css' %}">
+<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=5">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
 {% endblock %}
@@ -10,7 +10,7 @@
 <header class="host-header">
   <div>
     <h1>{% if event %}Edit event{% else %}Create Event{% endif %}</h1>
-    {% if not needs_campus %}<p class="host-lede">{% if is_published %}This event is live. If you change the time or place, everyone going, waitlisted or interested is told.{% else %}Fields marked * are needed to publish. You can save a draft any time.{% endif %}</p>{% endif %}
+    {% if not needs_campus %}<p class="host-lede">{% if is_published %}This event is live. If you change the time or place, everyone going, waitlisted or interested is told.{% elif takedown %}Our team took this event down. Change what was wrong, then submit it for review. It goes back up once we approve it.{% else %}Fields marked * are needed to publish. You can save a draft any time.{% endif %}</p>{% endif %}
   </div>
 </header>
 
@@ -22,7 +22,8 @@
   </section>
 {% else %}
 
-{% if saved_as_draft %}<div class="form-alert warn" role="status">Draft saved. Fill in the highlighted fields to publish.</div>{% endif %}
+{% if takedown.review_note %}<div class="form-alert warn" role="status">Your last version wasn't approved. Reviewer's note: {{ takedown.review_note }}</div>{% endif %}
+{% if saved_as_draft %}<div class="form-alert warn" role="status">Draft saved. Fill in the highlighted fields to {% if takedown %}submit it for review{% else %}publish{% endif %}.</div>{% endif %}
 {% if form.non_field_errors %}<div class="form-alert" role="alert">{% for error in form.non_field_errors %}{{ error }} {% endfor %}</div>
 {% elif form.errors and not saved_as_draft %}<div class="form-alert" role="alert">Some fields need a look. They're highlighted below.</div>{% endif %}
 
@@ -76,6 +77,37 @@
           <div class="field{% if form.end_time.errors %} has-error{% endif %}"><label for="{{ form.end_time.id_for_label }}">Ends *</label>{{ form.end_time }}{% if form.end_time.errors %}<p class="field-error">{{ form.end_time.errors.0 }}</p>{% endif %}</div>
         </div>
         <p class="field-help">Central Time (campus time).</p>
+        {% if offers_extra_dates %}
+        <div class="also-on{% if extra_date_error %} has-error{% endif %}" id="also-on" data-max="{{ max_extra_dates }}">
+          <p class="also-on-label">Also on <span class="field-help inline">optional</span></p>
+          <p class="field-help">Same place and details. Times and description match the main event unless you change them. Each date becomes its own event when you publish, so you can edit one later without changing the others.</p>
+          <ul class="also-on-list" id="also-on-list">
+            {% for row in extra_date_values %}<li class="also-on-row">
+              <div class="also-on-line">
+                <label class="also-on-field"><span>Date</span><input type="date" name="also_on" value="{{ row.date }}"></label>
+                <label class="also-on-field time"><span>Starts</span><input type="time" name="also_on_start" value="{{ row.start }}"></label>
+                <label class="also-on-field time"><span>Ends</span><input type="time" name="also_on_end" value="{{ row.end }}"></label>
+                <span class="also-on-day" aria-live="polite"></span>
+                <button class="also-on-remove" type="button" aria-label="Remove this date"><i data-lucide="trash-2" aria-hidden="true"></i></button>
+              </div>
+              <label class="also-on-field description"><span>Description for this date <span class="field-help inline">optional</span></span><textarea name="also_on_description" rows="2" maxlength="{{ max_extra_description }}" placeholder="Leave blank to use the main description">{{ row.description }}</textarea></label>
+            </li>{% endfor %}
+          </ul>
+          {% if extra_date_error %}<p class="field-error" role="alert">{{ extra_date_error }}</p>{% endif %}
+          <div class="also-on-footer"><button class="host-button also-on-add" type="button" id="also-on-add"><i data-lucide="plus" aria-hidden="true"></i>Add another date</button><span class="field-help" id="also-on-count" aria-live="polite"></span></div>
+          <template id="also-on-row"><li class="also-on-row">
+              <div class="also-on-line">
+                <label class="also-on-field"><span>Date</span><input type="date" name="also_on"></label>
+                <label class="also-on-field time"><span>Starts</span><input type="time" name="also_on_start"></label>
+                <label class="also-on-field time"><span>Ends</span><input type="time" name="also_on_end"></label>
+                <span class="also-on-day" aria-live="polite"></span>
+                <button class="also-on-remove" type="button" aria-label="Remove this date"><i data-lucide="trash-2" aria-hidden="true"></i></button>
+              </div>
+              <label class="also-on-field description"><span>Description for this date <span class="field-help inline">optional</span></span><textarea name="also_on_description" rows="2" maxlength="{{ max_extra_description }}" placeholder="Leave blank to use the main description"></textarea></label>
+            </li></template>
+          <p class="field-help also-on-note">Extra dates aren't saved with drafts. Add them right before you publish.</p>
+        </div>
+        {% endif %}
       </section>
 
       <section class="form-section{% if form.location_text.errors %} has-error{% endif %}">
@@ -192,7 +224,7 @@
         <button class="host-button solid" type="submit" name="action" value="save">Save changes</button>
       {% else %}
         <button class="host-button" type="submit" name="action" value="save">Save draft</button>
-        <button class="host-button solid" type="submit" name="action" value="publish">Publish</button>
+        <button class="host-button solid" type="submit" name="action" value="publish">{% if takedown %}Submit for review{% else %}Publish{% endif %}</button>
       {% endif %}
     </div>
   </div>
@@ -222,7 +254,7 @@
 {{ verified_slugs|json_script:"verified-slugs" }}
 {{ venue_points|json_script:"venue-points" }}
 {{ map_center|json_script:"map-center" }}
-<script src="{% static 'radar/event-form.js' %}" defer></script>
+<script src="{% static 'radar/event-form.js' %}?v=5" defer></script>
 {% if flyer_review %}{{ flyer_review|json_script:"flyer-review" }}<script src="{% static 'radar/flyer-review.js' %}" defer></script>{% endif %}
 {% endif %}
 {% endblock %}

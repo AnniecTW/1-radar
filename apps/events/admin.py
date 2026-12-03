@@ -4,8 +4,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .models import Event, EventInterest, EventReport
-from .moderation import review_reported_events
+from .models import Event, EventInterest, EventReport, EventTakedown
+from .moderation import review_reported_events, unpublish_events
 
 
 class EventInterestInline(admin.TabularInline):
@@ -15,8 +15,9 @@ class EventInterestInline(admin.TabularInline):
 
 @admin.register(Event)
 class EventAdmin(GISModelAdmin):
-    list_display = ('title', 'organization', 'start_at', 'status', 'visibility', 'capacity', 'popularity_score')
-    list_filter = ('status', 'visibility', 'source', 'is_free')
+    list_display = ('title', 'organization', 'start_at', 'status', 'deleted_at', 'visibility', 'capacity',
+                    'popularity_score')
+    list_filter = ('status', 'visibility', 'source', 'is_free', ('deleted_at', admin.EmptyFieldListFilter))
     search_fields = ('title', 'description', 'location_text')
     date_hierarchy = 'start_at'
     exclude = ('embedding', 'search_vector')
@@ -31,7 +32,8 @@ class EventAdmin(GISModelAdmin):
 
     @admin.action(description='Unpublish selected events')
     def unpublish_events(self, request, queryset):
-        queryset.filter(status=Event.Status.PUBLISHED).update(status=Event.Status.DRAFT)
+        result = unpublish_events(actor=request.user, event_ids=queryset.values_list('pk', flat=True))
+        self.message_user(request, f"Unpublished {result['events']} event(s), closed {result['reports']} report(s).")
 
     actions = [unpublish_events]
 
@@ -55,6 +57,9 @@ class EventReportAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False  # Reports are the record of what happened.
 
     @admin.display(description='Details')
     def short_details(self, report):
@@ -106,3 +111,22 @@ class EventReportAdmin(admin.ModelAdmin):
     @admin.action(description="Suspend the reported events' hosts and unpublish those events")
     def suspend_event_hosts(self, request, queryset):
         self._review(request, queryset, 'suspend')
+
+
+@admin.register(EventTakedown)
+class EventTakedownAdmin(admin.ModelAdmin):
+    """Read-only history. Edited events are reviewed on the staff panel's Reports tab."""
+    list_display = ('event', 'status', 'taken_down_by', 'taken_down_at', 'reviewed_by', 'reviewed_at')
+    list_filter = ('status',)
+    list_select_related = ('event', 'taken_down_by', 'reviewed_by')
+    search_fields = ('event__title',)
+    date_hierarchy = 'taken_down_at'
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

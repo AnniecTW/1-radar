@@ -20,7 +20,7 @@ def list_hosted_events(user) -> QuerySet[Event]:
     """Events the user created, newest first. Drafts may not have a start time yet."""
     going = Count('rsvps', filter=Q(rsvps__status='going'), distinct=True)
     return (
-        Event.objects.filter(host_user=user)
+        Event.objects.filter(host_user=user, deleted_at__isnull=True)
         .exclude(status=Event.Status.CANCELLED)
         .select_related('organization', 'venue')
         .annotate(going_count=going)
@@ -60,7 +60,8 @@ def list_my_events(user, tab: str, now, host: str = '') -> QuerySet[Event]:
             role__in=[OrganizationMembership.Role.OWNER, OrganizationMembership.Role.ADMIN],
         ).values('organization_id')
         events = Event.objects.filter(
-            Q(host_user=user, organization__isnull=True) | Q(organization_id__in=managed_orgs)
+            Q(host_user=user, organization__isnull=True) | Q(organization_id__in=managed_orgs),
+            deleted_at__isnull=True,
         )
         if tab == 'upcoming':
             events = events.filter(status=Event.Status.PUBLISHED, end_at__gt=now)

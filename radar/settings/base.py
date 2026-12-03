@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     'apps.analytics',
     'apps.notifications',
     'apps.ai',
+    'apps.planner',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
@@ -188,6 +189,10 @@ CLOUDFLARE_VISION_MODEL = os.environ.get('CLOUDFLARE_VISION_MODEL', '@cf/moondre
 FLYER_TIMEOUT = float(os.environ.get('FLYER_TIMEOUT', '25'))
 FLYER_DAILY_LIMIT = int(os.environ.get('FLYER_DAILY_LIMIT', '10'))
 FLYER_MAX_BYTES = 10 * 1024 * 1024
+# Sign in with Google (OAuth client of type "Web application"). The button is hidden until both are set.
+# Register SITE_URL + /accounts/google/callback/ as an authorized redirect URI in Google Cloud Console.
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '')
+GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', '')
 
 # User uploads (organization logos, event covers).
 # With the SUPABASE_S3_* keys in .env they go to the shared Supabase Storage bucket, so everyone

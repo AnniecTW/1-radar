@@ -9,14 +9,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'radar/sidebar.css' %}?v=6">
+  <link rel="stylesheet" href="{% static 'radar/sidebar.css' %}?v=12">
   <link rel="stylesheet" href="{% static 'radar/account.css' %}?v=6">
   <link rel="stylesheet" href="{% static 'radar/rsvp.css' %}">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body>
-  <div class="shell">
+  {% comment %}On desktops the sidebar shrinks to its icons and opens on hover; its pin button keeps it open. The home page
+  starts pinned and every other page starts collapsed, each remembering the user's choice (sidebar-pin.js).{% endcomment %}
+  {% if request.resolver_match.url_name == 'dashboard' %}<div class="shell shell-collapsible sidebar-pinned" data-sidebar-key="radar-sidebar-pinned-home">
+  {% else %}<div class="shell shell-collapsible" data-sidebar-key="radar-sidebar-pinned">{% endif %}
+    <script>try{const shell=document.currentScript.parentElement,saved=localStorage.getItem(shell.dataset.sidebarKey);if(saved)shell.classList.toggle('sidebar-pinned',saved==='1')}catch(e){}</script>
     {% comment %}Highlight the section the page belongs to. Pages outside the menu, like an event page or notifications, highlight nothing.{% endcomment %}
     {% if active_nav %}{% include '_sidebar.html' %}
     {% elif request.path|slice:':15' == '/organizations/' %}{% include '_sidebar.html' with active_nav='organizations' %}

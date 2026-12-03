@@ -1,21 +1,57 @@
 {% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}Reported events{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=2"><link rel="stylesheet" href="{% static 'radar/search-dashboard.css' %}?v=2"><link rel="stylesheet" href="{% static 'radar/staff-reports.css' %}?v=1">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=2"><link rel="stylesheet" href="{% static 'radar/search-dashboard.css' %}?v=2"><link rel="stylesheet" href="{% static 'radar/staff-reports.css' %}?v=2">{% endblock %}
 {% block content %}
 {% include 'search/_staff_tabs.html' %}
 <header class="host-header">
   <div>
     <p class="eyebrow">Staff only</p>
     <h1>Reported events</h1>
-    <p class="host-lede">Events people reported. Review all reports on an event together: dismiss them if the event is fine, or unpublish it. Reporters stay anonymous, here and to the host.</p>
+    <p class="host-lede">Events people reported. Review all reports on an event together: dismiss them if the event is fine, or unpublish it. An unpublished event goes back up only after the host edits it and you approve it. Reporters stay anonymous, here and to the host.</p>
   </div>
 </header>
 
 <nav class="report-tabs" aria-label="Report status">
   <a href="?tab=open"{% if tab == 'open' %} class="active" aria-current="page"{% endif %}>Needs review <span class="tab-count">{{ open_count }}</span></a>
+  <a href="?tab=edited"{% if tab == 'edited' %} class="active" aria-current="page"{% endif %}>Edited events <span class="tab-count">{{ edited_count }}</span></a>
   <a href="?tab=reviewed"{% if tab == 'reviewed' %} class="active" aria-current="page"{% endif %}>Reviewed</a>
 </nav>
 
+{% if tab == 'edited' %}
+{% for takedown in submissions %}{% with event=takedown.event %}
+<article class="report-card">
+  <header class="report-card-head">
+    <div class="report-card-title">
+      <h2><a href="{% url 'event_detail' event.slug %}" target="_blank" rel="noopener">{{ event.title }}</a></h2>
+      <p class="report-meta">{% if event.organization %}{{ event.organization.name }}{% else %}{{ event.host_user.profile.display_name|default:event.host_user.username }} (individual host){% endif %} · Taken down {{ takedown.taken_down_at|date:"M j, g:i A" }} · Submitted {{ takedown.submitted_at|date:"M j, g:i A" }}</p>
+    </div>
+  </header>
+  <table class="change-table">
+    <caption>Changes since it was taken down. Open the event to read the full version.</caption>
+    <thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+    <tbody>
+      {% for change in takedown.changes %}
+      <tr><th scope="row">{{ change.label }}</th>
+        {% if change.key == 'start_at' or change.key == 'end_at' %}<td>{{ change.before|date:"D, M j, Y, g:i A"|default:"Empty" }}</td><td>{{ change.after|date:"D, M j, Y, g:i A"|default:"Empty" }}</td>
+        {% elif change.key == 'cover_image' %}<td>{% if change.before %}<img src="{{ change.before }}" alt="Cover image before">{% else %}No image{% endif %}</td><td>{% if change.after %}<img src="{{ change.after }}" alt="Cover image now">{% else %}No image{% endif %}</td>
+        {% else %}<td>{{ change.before|default:"Empty"|linebreaksbr }}</td><td>{{ change.after|default:"Empty"|linebreaksbr }}</td>{% endif %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form class="edited-review" method="post" action="{% url 'review_edited_event' takedown.pk %}">{% csrf_token %}
+    <input type="hidden" name="submitted_at" value="{{ takedown.version }}">
+    <label for="note-{{ takedown.pk }}">Note to the host if you reject it (optional)</label>
+    <textarea id="note-{{ takedown.pk }}" name="note" rows="2" maxlength="{{ max_review_note }}"></textarea>
+    <div class="report-actions">
+      <button class="host-button" type="submit" name="decision" value="reject">Reject</button>
+      <button class="host-button solid" type="submit" name="decision" value="approve">Approve and publish</button>
+    </div>
+  </form>
+</article>
+{% endwith %}{% empty %}
+<p class="empty report-empty">No edited events waiting. When a host edits an event you took down and submits it, it shows up here.</p>
+{% endfor %}
+{% else %}
 {% for event in events %}
 <article class="report-card{% if tab == 'reviewed' %} reviewed{% endif %}">
   <header class="report-card-head">
@@ -24,7 +60,7 @@
       <p class="report-meta">
         {% if event.organization %}{{ event.organization.name }}{% else %}{{ event.host_user.profile.display_name|default:event.host_user.username }} (individual host){% endif %}
         · {{ event.start_at|date:"D, M j, g:i A" }}
-        · {% if event.status == 'published' %}<span class="status status-live">Published</span>{% elif event.status == 'draft' %}<span class="status status-draft">Unpublished</span>{% elif event.status == 'cancelled' %}<span class="status status-cancelled">Cancelled</span>{% else %}<span class="status status-ended">{{ event.get_status_display }}</span>{% endif %}
+        · {% if event.deleted_at %}<span class="status status-cancelled">Deleted by host</span>{% elif event.status == 'published' %}<span class="status status-live">Published</span>{% elif event.status == 'draft' %}<span class="status status-draft">Unpublished</span>{% elif event.status == 'cancelled' %}<span class="status status-cancelled">Cancelled</span>{% else %}<span class="status status-ended">{{ event.get_status_display }}</span>{% endif %}
         {% if not event.host_user.is_active %}· <span class="status status-cancelled">Host suspended</span>{% endif %}
       </p>
     </div>
@@ -56,4 +92,5 @@
 {% empty %}
 <p class="empty report-empty">{% if tab == 'open' %}No reports waiting. When someone reports an event, it shows up here.{% else %}No reviewed reports yet.{% endif %}</p>
 {% endfor %}
+{% endif %}
 {% endblock %}

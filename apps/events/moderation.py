@@ -2,16 +2,18 @@
 
 Staff review every open report on an event together and close them in one step:
 - dismiss: nothing is wrong with the event;
-- unpublish: the report is valid, so the event goes back to draft (off the feed, map, search and its page);
+- unpublish: the report is valid, so the event is taken down (takedowns.py) until staff approve an edited version;
 - suspend: also block the host from signing in.
 The staff panel and the Django admin both call these, so they behave the same.
 """
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Max, Prefetch, Q
 from django.utils import timezone
 
 from .models import Event, EventReport
+from .permissions import require_staff
+from .takedowns import take_down_events
 
 Status = EventReport.Status
 
@@ -23,20 +25,9 @@ REASON_LABELS = {
 }
 
 
-def _require_staff(actor):
-    if not (getattr(actor, 'is_authenticated', False) and actor.is_staff):
-        raise PermissionDenied('Only platform admins can review reports.')
-
-
 def _close_open_reports(actor, event_ids, status) -> int:
     return EventReport.objects.filter(event_id__in=event_ids, status=Status.OPEN).update(
         status=status, reviewed_by=actor, resolved_at=timezone.now()
-    )
-
-
-def _unpublish(event_ids) -> int:
-    return Event.objects.filter(pk__in=event_ids, status=Event.Status.PUBLISHED).update(
-        status=Event.Status.DRAFT, updated_at=timezone.now()
     )
 
 
@@ -56,7 +47,7 @@ def review_reported_events(*, actor, event_ids, decision: str) -> dict:
 
     Returns how many reports were closed, events unpublished and hosts suspended.
     """
-    _require_staff(actor)
+    require_staff(actor)
     # Only events still waiting for review, so a second click (or two staff at once) changes nothing.
     event_ids = set(
         EventReport.objects.select_for_update().filter(event_id__in=list(event_ids), status=Status.OPEN)
@@ -69,14 +60,33 @@ def review_reported_events(*, actor, event_ids, decision: str) -> dict:
         result = {'reports': _close_open_reports(actor, event_ids, Status.DISMISSED), 'events': 0, 'hosts': 0}
     else:
         hosts = _suspend_hosts(actor, event_ids) if decision == 'suspend' else 0
-        result = {'reports': _close_open_reports(actor, event_ids, Status.ACTIONED), 'events': _unpublish(event_ids),
-                  'hosts': hosts}
+        # Before the reports close: the host is told the reasons on the open ones.
+        events = take_down_events(actor=actor, event_ids=event_ids, reasons_by_event=_open_reasons(event_ids))
+        result = {'reports': _close_open_reports(actor, event_ids, Status.ACTIONED), 'events': events, 'hosts': hosts}
     # Reporters hear the outcome, never whether the host was suspended.
     from apps.notifications.services import notify_reporters_of_review
 
     notify_reporters_of_review(reports_by_event=reporters,
                                decision='dismissed' if decision == 'dismiss' else 'actioned')
     return result
+
+
+@transaction.atomic
+def unpublish_events(*, actor, event_ids) -> dict:
+    """Take down any events, reported or not. Open reports on them are closed as usual."""
+    event_ids = list(event_ids)
+    result = review_reported_events(actor=actor, event_ids=event_ids, decision='unpublish')
+    result['events'] += take_down_events(actor=actor, event_ids=event_ids)  # The ones without open reports.
+    return result
+
+
+def _open_reasons(event_ids) -> dict:
+    """{event id: [reason labels]}. Never the details, which could reveal who reported."""
+    reasons = {}
+    for event_id, reason in EventReport.objects.filter(event_id__in=event_ids, status=Status.OPEN).values_list(
+            'event_id', 'reason').order_by('reason').distinct():
+        reasons.setdefault(event_id, []).append(str(REASON_LABELS.get(reason, reason)))
+    return reasons
 
 
 def _open_reporters(event_ids) -> dict:

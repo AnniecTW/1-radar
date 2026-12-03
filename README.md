@@ -49,10 +49,13 @@
 - **AI search:** describe what you want in plain language, such as "a relaxed event this weekend"
 - Explore Map: find events by location, with date, category and price filters
 - Event pages with RSVP, waitlist and cancel; drop-in events use "Interested", and paid events link to the host's ticket page
+- **Add to calendar:** download any event as an `.ics` file for Apple Calendar, Google Calendar (import on a computer) or Outlook
 - Save and like events, and follow organizations
+- **My Week:** set your free times and a weekly goal, get a week of suggested events you can change, and export it to your calendar as an `.ics` file
 - A Profile page with upcoming RSVPs, saved events, followed organizations, past events and attendance
 - Preferences for interests, notifications and account settings
 - A notification center for RSVP, waitlist and event updates
+- Report an event to platform staff. Hosts never see who reported it
 - Sign up, email verification, interest onboarding and password reset
 
 **For hosts**
@@ -62,6 +65,12 @@
 - My Dashboard: upcoming events, drafts, past events and check-in assignments, plus edit, publish and cancel
 - Event analytics: views, likes, saves, RSVPs, attendance rate, a funnel, charts, traffic sources and audience breakdown, plus attendee CSV export
 - Organization profiles with Owner, Admin and Check-in Staff roles, and a verified badge that Radar admins approve
+
+**For platform staff**
+
+- Review reported events: dismiss the reports, unpublish the event, or also suspend its host
+- An unpublished event goes back up only after the host edits it and staff approve the changes
+- Once an event has been public, deleting its draft only hides it. Its reports, RSVPs and check-ins are kept, and only staff can still see it
 
 ## Why Radar
 
@@ -223,7 +232,7 @@ New and edited events get embeddings automatically when their searchable text ch
 
 **Search log:** every homepage search, AI or keyword, is saved to `SearchQueryLog` (Django admin → Search query logs) to find searches that come up empty and to tune AI search. Rows never record who searched, email addresses and long numbers are blanked out, and rows older than 180 days are deleted (searching prunes at most once an hour; `python manage.py prune_search_logs` does it on demand). Each row stores the mode, whether AI search fell back to keywords, the shown event IDs with their similarity, and the first result opened.
 
-**Staff analytics:** staff accounts get Staff Analytics in the sidebar, with a Search tab and a Recommendations tab that share the period and data filters. `/analytics/search/` charts the search log: searches per day by outcome, Cloudflare calls, response time, fallbacks, top and empty searches, and clicks. Filter by period and by real or simulated searches.
+**Staff analytics:** staff accounts get Staff Analytics in the sidebar, with Search, Recommendations and Reports tabs. Search and Recommendations share the period and data filters. `/analytics/search/` charts the search log: searches per day by outcome, Cloudflare calls, response time, fallbacks, top and empty searches, and clicks. Filter by period and by real or simulated searches.
 
 - `python manage.py evaluate_search` scores AI search against keyword search (precision, recall and more) on labelled test searches and events in `apps/search/eval_data/`. Nothing stays in the database except the scores. Embeddings are cached in `embedding_cache.json`, so only the first run calls Cloudflare.
 - `python manage.py replay_search_traffic --confirm` logs about 150 mock searches, flagged as simulated, so the dashboard has data before there are real users. `--url https://<site>` sends them to a running site instead; `--clear` removes earlier simulated searches.
@@ -254,6 +263,17 @@ python manage.py embed_interests
 ```sh
 python manage.py prune_recommendation_impressions
 ```
+
+### My Week
+
+`/my-week/` (sidebar: **My Week**) plans this week or next week, Monday to Sunday in campus time. The first visit asks for free times (morning, afternoon or evening on each day), events per week and hours per week, then fills the week. Interests come from Preferences.
+
+- **On the calendar:** events the user hosts, is going to or is waitlisted for always show and can't be removed here; cancelling the RSVP takes one off. Events they add are "In my plan", which is not an RSVP. Overlaps get an orange border and events outside their free time are striped, but neither is blocked.
+- **More for you:** this week's events that haven't started, ranked with the same scoring as Recommended for you (without its 10-event and category caps, and without logging impressions). Saved and "Interested" events stay in; hosted, going, waitlisted, checked-in and "Not interested" ones don't. Events that fit the user's free time come first, and an event repeated on several dates shows once.
+- **Fill open spots:** adds the best suggestions that fit the free time, overlap nothing and keep both weekly limits. It never removes anything and never adds back an event the user removed.
+- **Export week (.ics):** one file with everything on the calendar, for Apple Calendar, Google Calendar (import on a computer) or Outlook. Times are in UTC and each event keeps the same UID, so importing again updates events instead of copying them. The file doesn't update itself after download.
+
+Preferences are stored in `PlannerPreference` and planned or removed events in `PlanItem` (`apps/planner`). The week of an event comes from its start time, so a rescheduled event moves on its own.
 
 ### Snap a flyer
 

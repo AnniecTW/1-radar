@@ -169,5 +169,82 @@
   }
 
   showKind(); limitChips(); showHost(); update();
+
+  // One submit at a time: publishing several dates takes a few seconds, and a second click would publish twice.
+  form.addEventListener('submit', (event) => {
+    if (event.defaultPrevented) return;  // The times check above stopped it.
+    if (form.dataset.submitting) { event.preventDefault(); return; }
+    form.dataset.submitting = '1';
+    const clicked = event.submitter;
+    // Disabled buttons aren't sent, so carry the chosen action (save or publish) in a hidden field.
+    if (clicked?.name) {
+      const action = document.createElement('input');
+      Object.assign(action, { type: 'hidden', name: clicked.name, value: clicked.value });
+      form.append(action);
+    }
+    form.querySelectorAll('.action-bar button[type=submit]').forEach((button) => { button.disabled = true; });
+    if (clicked) clicked.textContent = clicked.value === 'publish' ? 'Publishing…' : 'Saving…';
+  });
+  // Coming back with the browser's Back button shows the page from cache: let it submit again.
+  window.addEventListener('pageshow', () => {
+    delete form.dataset.submitting;
+    form.querySelectorAll('.action-bar button[type=submit]').forEach((button) => { button.disabled = false; });
+  });
+
+  // "Also on": add and remove extra dates (same time and details, published as separate events).
+  const alsoOn = document.getElementById('also-on');
+  if (alsoOn) {
+    const list = document.getElementById('also-on-list');
+    const addButton = document.getElementById('also-on-add');
+    const count = document.getElementById('also-on-count');
+    const rowTemplate = document.getElementById('also-on-row');
+    const max = Number(alsoOn.dataset.max) || 12;
+    const today = new Date();
+    const minDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const dayName = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const showDay = (row) => {
+      const value = row.querySelector('input[type=date]').value;
+      row.querySelector('.also-on-day').textContent = value ? dayName.format(new Date(`${value}T00:00:00Z`)) : '';
+    };
+    const refresh = () => {
+      list.querySelectorAll('.also-on-row').forEach((row) => { row.querySelector('input[type=date]').min = minDate; showDay(row); });
+      const rows = list.children.length;
+      addButton.disabled = rows >= max;
+      count.textContent = rows ? `${rows} of ${max} dates` : '';
+    };
+    // New rows start with the main event's times. Rows still showing the old main time follow when it changes.
+    const mainStart = $('start_time'), mainEnd = $('end_time');
+    const previous = { also_on_start: mainStart?.value || '', also_on_end: mainEnd?.value || '' };
+    [[mainStart, 'also_on_start'], [mainEnd, 'also_on_end']].forEach(([main, name]) => {
+      main?.addEventListener('input', () => {
+        list.querySelectorAll(`input[name=${name}]`).forEach((input) => {
+          if (input.value === previous[name]) input.value = main.value;
+        });
+        previous[name] = main.value;
+      });
+    });
+    addButton.addEventListener('click', () => {
+      if (list.children.length >= max) return;
+      list.append(rowTemplate.content.cloneNode(true));
+      const row = list.lastElementChild;
+      row.querySelector('input[name=also_on_start]').value = mainStart?.value || '';
+      row.querySelector('input[name=also_on_end]').value = mainEnd?.value || '';
+      window.lucide?.createIcons();
+      refresh();
+      row.querySelector('input[type=date]').focus();
+    });
+    list.addEventListener('click', (event) => {
+      const remove = event.target.closest('.also-on-remove');
+      if (!remove) return;
+      remove.closest('li').remove();
+      refresh();
+      addButton.focus();
+    });
+    list.addEventListener('input', (event) => {
+      const row = event.target.closest('.also-on-row');
+      if (row) showDay(row);
+    });
+    refresh();
+  }
   if (window.L) startMap(); else window.addEventListener('load', startMap);
 })();

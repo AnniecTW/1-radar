@@ -1,0 +1,78 @@
+{% extends 'accounts/app_base.html' %}{% load static %}
+{% block title %}{% if is_new %}Plan my week{% else %}Free time &amp; goals{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/planner.css' %}?v=1">{% endblock %}
+{% block content %}
+<header class="week-header">
+  <div>
+    <h1>{% if is_new %}Plan my week{% else %}Free time &amp; goals{% endif %}</h1>
+    <p class="week-lede">Tell us when you’re free and how much you want to do. We’ll suggest a week you can change.</p>
+  </div>
+</header>
+
+<form class="week-setup" method="post" novalidate>
+  {% csrf_token %}
+  <section aria-labelledby="interests-heading">
+    <h2 id="interests-heading">Interests</h2>
+    <p class="week-note">We use the interests from your Preferences, along with the events you’ve saved and RSVP’d to.</p>
+    <div class="week-interests">
+      {% for name in interests %}<span class="week-interest">{{ name }}</span>{% empty %}<span class="week-note">You haven’t picked any interests yet.</span>{% endfor %}
+      <a class="week-link" href="{% url 'preferences' %}">Edit in Preferences</a>
+    </div>
+  </section>
+
+  <section aria-labelledby="free-heading">
+    <h2 id="free-heading">When are you free?</h2>
+    <p class="week-note" id="free-note">Select every time that usually works. Central Time (campus time).</p>
+    {% for error in form.free_slots.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+    <div class="week-scroll">
+      <table class="week-slots" aria-describedby="free-note">
+        <thead><tr><td></td>{% for day in days %}<th scope="col">{{ day }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for block in blocks %}
+          <tr>
+            <th scope="row"><b>{{ block.label }}</b><small>{{ block.hours }}</small></th>
+            {% for cell in block.cells %}
+            <td><label class="week-slot"><input type="checkbox" name="free_slots" value="{{ cell.key }}"{% if cell.on %} checked{% endif %}><span><span class="visually-hidden">{{ cell.day }} {{ block.label|lower }}</span><i aria-hidden="true"></i></span></label></td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="goal-heading">
+    <h2 id="goal-heading">Weekly goal</h2>
+    <p class="week-note">Events you host, are going to or are waitlisted for count toward both numbers.</p>
+    <div class="week-limits">
+      <div class="week-limit">
+        <label for="id_events_per_week"><b>Events per week</b><small>Up to this many</small></label>
+        <div class="week-stepper" data-stepper>
+          <button type="button" data-step="-1" aria-label="Fewer events per week">−</button>
+          <input id="id_events_per_week" type="number" name="events_per_week" value="{{ events_value }}" min="1" max="10" inputmode="numeric">
+          <button type="button" data-step="1" aria-label="More events per week">+</button>
+        </div>
+        {% for error in form.events_per_week.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="week-limit">
+        <label for="id_hours_per_week"><b>Hours per week</b><small>Total time at events</small></label>
+        <div class="week-stepper" data-stepper>
+          <button type="button" data-step="-1" aria-label="Fewer hours per week">−</button>
+          <input id="id_hours_per_week" type="number" name="hours_per_week" value="{{ hours_value }}" min="1" max="30" inputmode="numeric">
+          <button type="button" data-step="1" aria-label="More hours per week">+</button>
+        </div>
+        {% for error in form.hours_per_week.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <footer class="week-setup-footer">
+    <span class="week-note">Only you can see your free times and plan.</span>
+    <div class="week-actions">
+      {% if not is_new %}<a class="week-button" href="{% url 'my_week' %}">Cancel</a>{% endif %}
+      <button class="week-button solid" type="submit">{% if is_new %}Build my week{% else %}Save{% endif %}</button>
+    </div>
+  </footer>
+</form>
+<script src="{% static 'radar/planner.js' %}?v=1" defer></script>
+{% endblock %}
