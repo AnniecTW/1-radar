@@ -23,7 +23,6 @@ html{scroll-behavior:smooth}
 .home .hero h1{font-family:'Playfair Display',serif;font-size:42px;font-size:clamp(24px,9.6cqi,50px);line-height:1.05;margin:0 0 12px;letter-spacing:-.034em}
 .home .hero h1 i{color:var(--terra)}
 .home .hero-lede{margin:0 0 22px;color:#4b555d;font-size:16px;line-height:1.5}
-.home .hero-button{align-self:flex-start}
 .home .carousel-controls{position:absolute;z-index:2;top:20px;right:22px;display:flex;align-items:center;gap:8px}
 .home .carousel-arrow{width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.7);border-radius:50%;color:#fff;background:rgba(16,41,66,.28);backdrop-filter:blur(8px);cursor:pointer;transition:background .2s}
 .home .carousel-arrow svg{width:17px;height:17px}
@@ -217,3 +216,9 @@ html{scroll-behavior:smooth}
 }
 @keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.home .chip-menu{animation:none}}
+/* A shorter hero: the heading and lede only, no button. The pills sit in the bottom-right corner only when the
+   hero is wide enough to keep them clear of the text; otherwise they follow it, on the right. */
+@media(min-width:761px){.home .hero{min-height:260px;padding:30px 44px 26px}}
+.home .hero{container:home-hero/inline-size}
+.home .hero-lede{margin-bottom:0}
+@media(min-width:761px){@container home-hero (max-width:1100px){.home .hero-footer{position:static;align-self:flex-end;margin-top:14px}}}

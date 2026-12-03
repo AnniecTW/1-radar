@@ -4,7 +4,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
   <link rel="stylesheet" href="{% static 'radar/event-cards.css' %}?v=8">
-  <link rel="stylesheet" href="{% static 'radar/landing.css' %}?v=20">
+  <link rel="stylesheet" href="{% static 'radar/landing.css' %}?v=22">
 {% endblock %}
 
 {% block content %}
@@ -20,7 +20,6 @@
       <div class="eyebrow">RADAR</div>
       <h1 id="hero-title">Find what’s happening<br>around <i>campus.</i></h1>
       <p class="hero-lede">Browse events, see where the crowd is heading, and RSVP in a tap.{% if not user.is_authenticated %} No account needed to look around.{% endif %}</p>
-      <a class="primary-button hero-button" href="#events">Explore events <i data-lucide="arrow-right" aria-hidden="true"></i></a>
     </div>
 
     {% if featured_events|length > 1 %}
