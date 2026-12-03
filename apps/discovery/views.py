@@ -192,12 +192,15 @@ def show_explore_map(request):
 
 @require_GET
 def events_in_map_bounds(request):
-    """Events inside the visible map area, as pins plus the result cards rendered by the same template as the page."""
+    """Events as pins plus the result cards, rendered by the same template as the page. With bbox, only those in
+    the visible map area ("Search this area"); without it, every match, like the page itself (a filter change)."""
     from django.template.loader import render_to_string
-    raw=request.GET.get('bbox','').split(',')
-    if len(raw)!=4: return JsonResponse({'error':'bbox required'},status=400)
-    try: bounds=tuple(map(float,raw))
-    except ValueError: return JsonResponse({'error':'invalid bbox'},status=400)
+    bounds = None
+    if request.GET.get('bbox'):
+        raw = request.GET['bbox'].split(',')
+        if len(raw) != 4: return JsonResponse({'error': 'invalid bbox'}, status=400)
+        try: bounds = tuple(map(float, raw))
+        except ValueError: return JsonResponse({'error': 'invalid bbox'}, status=400)
     events=list(_map_events(request,bounds))
     with timezone.override(get_campus_timezone()):
         cards_html = render_to_string('discovery/_map_results.html', _map_results_context(request, events), request=request)

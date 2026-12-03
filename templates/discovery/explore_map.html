@@ -1,6 +1,6 @@
 {% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}Explore Map · Radar{% endblock %}
-{% block extra_head %}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="{% static 'radar/event-cards.css' %}?v=8"><link rel="stylesheet" href="{% static 'radar/explore-map.css' %}?v=8">{% endblock %}
+{% block extra_head %}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="{% static 'radar/event-cards.css' %}?v=8"><link rel="stylesheet" href="{% static 'radar/explore-map.css' %}?v=11">{% endblock %}
 {% comment %}On this page the shared top-bar search searches the map, keeping its date, category and toggles. Keyword matching only, so no AI switch.{% endcomment %}
 {% block topbar_search %}
 <form class="search" action="{% url 'explore_map' %}" method="get" role="search">
@@ -23,10 +23,10 @@
     <section class="explore-hero" aria-labelledby="explore-title">
       <div class="hero-copy">
         <p class="eyebrow">RADAR · CAMPUS EVENTS</p>
-        <h1 id="explore-title">Explore Champaign–Urbana</h1>
+        <h1 id="explore-title">Explore events on the map</h1>
         <p class="hero-description">Discover events happening around campus and in the community.</p>
       </div>
-      <aside class="map-search-tip"><span class="tip-icon" aria-hidden="true"><i data-lucide="map-pinned"></i></span><div><b>Search the map from the top bar</b><small>Try a keyword like robotics, Siebel or free pizza, then narrow it down with the filters below.</small></div></aside>
+      <aside class="map-search-tip"><span class="tip-icon" aria-hidden="true"><i data-lucide="move"></i></span><div><b>Looking somewhere else?</b><small>Drag or zoom the map, then tap Search this area to see events there.</small></div></aside>
     </section>
     {% comment %}Hidden values keep the search, quick filters and sort when a dropdown or checkbox resubmits the form.{% endcomment %}
     <input type="hidden" name="q" value="{{ search_text }}">
@@ -39,7 +39,7 @@
       <label class="filter-toggle"><input type="checkbox" name="free" value="1" {% if free_only %}checked{% endif %}><i data-lucide="ticket-check" aria-hidden="true"></i>Free only</label>
       <button class="quick-filter{% if indoors_only %} selected{% endif %}" type="button" data-toggle-param="indoors" data-toggle-value="1" aria-pressed="{{ indoors_only|yesno:'true,false' }}"><i data-lucide="house" aria-hidden="true"></i>Indoors</button>
       <button class="quick-filter{% if quiet_only %} selected{% endif %}" type="button" data-toggle-param="quiet" data-toggle-value="1" aria-pressed="{{ quiet_only|yesno:'true,false' }}"><i data-lucide="headphones" aria-hidden="true"></i>Quiet events</button>
-      <details class="more-filter"><summary><i data-lucide="sliders-horizontal" aria-hidden="true"></i>More filters</summary>{% if location_allowed %}<label class="filter-toggle"><input type="checkbox" name="walk" value="1" {% if walk_only %}checked{% endif %}><i data-lucide="footprints" aria-hidden="true"></i>15-minute walk</label>{% else %}<label class="filter-toggle is-locked" tabindex="0" aria-describedby="walk-locked-tip"><input type="checkbox" name="walk" value="1" disabled><i data-lucide="footprints" aria-hidden="true"></i>15-minute walk{% include 'discovery/_location_locked_tip.html' with tip_id='walk-locked-tip' %}</label>{% endif %}</details>
+      {% if location_allowed %}<label class="filter-toggle"><input type="checkbox" name="walk" value="1" {% if walk_only %}checked{% endif %}><i data-lucide="footprints" aria-hidden="true"></i>15-minute walk</label>{% else %}<label class="filter-toggle is-locked" tabindex="0" aria-describedby="walk-locked-tip"><input type="checkbox" name="walk" value="1" disabled><i data-lucide="footprints" aria-hidden="true"></i>15-minute walk{% include 'discovery/_location_locked_tip.html' with tip_id='walk-locked-tip' %}</label>{% endif %}
     </div>
   </form>
 
@@ -83,5 +83,5 @@
 <script>window.RADAR_MAP={key:"{{ maptiler_key|escapejs }}",category:"{{ selected_category|escapejs }}",date:"{{ selected_date|escapejs }}",q:"{{ search_text|escapejs }}",free:{{ free_only|yesno:'true,false' }},indoors:{{ indoors_only|yesno:'true,false' }},quiet:{{ quiet_only|yesno:'true,false' }},walk:{{ walk_only|yesno:'true,false' }},sort:"{% if popular_sort %}popular{% else %}date{% endif %}",shareUrl:"{% if user.is_authenticated and location_allowed %}{% url 'share_location' %}{% endif %}",csrf:"{{ csrf_token }}"};</script>
 <script src="{% static 'radar/signin-gate.js' %}?v=1"></script>
 <script src="{% static 'radar/map-location.js' %}?v=1" defer></script>
-<script src="{% static 'radar/explore-map.js' %}?v=6" defer></script>
+<script src="{% static 'radar/explore-map.js' %}?v=8" defer></script>
 {% endblock %}
