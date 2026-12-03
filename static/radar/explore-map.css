@@ -285,3 +285,19 @@ body.keyboard-focus-mode .map-filters .filter-select:has(select:focus-visible){o
 .is-locked:hover>.locked-tip,.is-locked:focus-within>.locked-tip{display:block}
 .map-controls .locked-tip{right:100%;bottom:0}
 .filter-toggle.is-locked .locked-tip{top:100%;right:0}
+
+/* A shorter header: smaller title and tip card, so the map starts higher on the page. */
+.explore-page .explore-hero{padding:13px 20px;gap:20px}
+.explore-page .explore-hero h1{font-size:clamp(22px,1.9vw,27px);line-height:1.15}
+.explore-page .explore-hero .eyebrow{margin-bottom:2px;font-size:10.5px}
+.explore-page .hero-description{margin:3px 0 0;font-size:14px}
+.explore-page .map-search-tip{min-height:0;padding:10px 14px}
+.explore-page .map-search-tip .tip-icon{width:36px;height:36px;border-radius:11px}
+.explore-page .map-search-tip .tip-icon svg{width:18px;height:18px}
+.explore-page .map-search-tip b{font-size:13.5px}
+.explore-page .map-search-tip small{font-size:12px}
+@media(max-width:480px){.explore-page .explore-hero h1{font-size:22px}}
+/* Free only and 15-minute walk match the Indoors / Quiet events chips beside them. */
+.explore-page .map-filters>.filter-toggle{font-family:'DM Sans',sans-serif;font-weight:500}
+.explore-page .map-filters>.filter-toggle:not(.is-locked):not(:has(input:checked)){color:#3d4354!important}
+.explore-page .map-filters>.filter-toggle:not(.is-locked) svg{color:#c2410c}
