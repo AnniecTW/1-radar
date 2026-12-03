@@ -71,6 +71,8 @@
 .week-main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px}
 /* The selected event's details float beside it, over the calendar. */
 .week-popover{position:absolute;z-index:5;width:290px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:14px;background:var(--white);box-shadow:0 14px 36px rgba(16,41,66,.18);scroll-margin:20px}
+.week-popover[hidden]{display:none}
+.week-popover:focus{outline:none}
 .week-popover.side-right{left:calc(100% + 6px)}
 .week-popover.side-left{right:calc(100% + 6px)}
 .week-popover strong{padding-right:28px;font-size:16px;font-weight:600;line-height:1.3}

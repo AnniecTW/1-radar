@@ -1,19 +1,23 @@
-{% comment %}Details for the event picked on the calendar, floating beside it. × (or Esc) goes back to the plain week.{% endcomment %}
-<div class="week-popover side-{{ popover.side }}" id="selected" role="dialog" aria-labelledby="popover-title" style="top: {{ popover.top }}px">
+{% comment %}One calendar event's details, floating beside it. Every event has one, hidden until its block is clicked
+(planner.js) or it is picked with ?event=. × (or Esc) hides it again.{% endcomment %}
+{% with entry=block.entry event=block.entry.event popover=block.popover %}
+<div class="week-popover side-{{ popover.side }}"{% if block.selected %} id="selected"{% else %} hidden{% endif %} role="dialog" tabindex="-1"
+     aria-labelledby="popover-title-{{ event.pk }}" data-popover="{{ event.pk }}" style="top: {{ popover.top }}px">
   <a class="week-popover-close" href="{{ close_url }}" aria-label="Close" data-popover-close><i data-lucide="x" aria-hidden="true"></i></a>
-  <strong id="popover-title">{{ selected.event.title }}</strong>
-  <span class="week-popover-when">{{ selected.event.start_at|date:"D, M j" }} · {{ selected.event.start_at|time:"g:i A" }} – {{ selected.event.end_at|time:"g:i A" }}</span>
-  {% if selected.event.venue or selected.event.location_text %}<span class="week-popover-when">{% include 'accounts/_event_place.html' with event=selected.event %}</span>{% endif %}
-  {% for warning in selected_warnings %}<span class="week-warning">{{ warning }}</span>{% endfor %}
-  {% if selected.kind == 'host' %}<span class="week-note">Shown because you’re hosting it.</span>
-  {% elif selected.kind == 'going' %}<span class="week-note">Shown because you RSVP’d. Cancel your RSVP on the event page to take it off.</span>
-  {% elif selected.kind == 'waitlisted' %}<span class="week-note">Shown because you’re on the waitlist. It counts toward your weekly goal.</span>{% endif %}
+  <strong id="popover-title-{{ event.pk }}">{{ event.title }}</strong>
+  <span class="week-popover-when">{{ event.start_at|date:"D, M j" }} · {{ event.start_at|time:"g:i A" }} – {{ event.end_at|time:"g:i A" }}</span>
+  {% if event.venue or event.location_text %}<span class="week-popover-when">{% include 'accounts/_event_place.html' with event=event %}</span>{% endif %}
+  {% for warning in popover.warnings %}<span class="week-warning">{{ warning }}</span>{% endfor %}
+  {% if entry.kind == 'host' %}<span class="week-note">Shown because you’re hosting it.</span>
+  {% elif entry.kind == 'going' %}<span class="week-note">Shown because you RSVP’d. Cancel your RSVP on the event page to take it off.</span>
+  {% elif entry.kind == 'waitlisted' %}<span class="week-note">Shown because you’re on the waitlist. It counts toward your weekly goal.</span>{% endif %}
   <div class="week-popover-actions">
-    <span class="week-badge kind-{{ selected.kind }}">{% if selected.kind == 'host' %}You’re hosting{% elif selected.kind == 'going' %}✓ Going{% elif selected.kind == 'waitlisted' %}On the waitlist{% elif selected_interested %}✓ Interested{% elif not selected.event.is_free %}Tickets from the host{% elif not selected.event.rsvp_required %}Drop-in, no RSVP needed{% else %}Not RSVP’d yet{% endif %}</span>
+    <span class="week-badge kind-{{ entry.kind }}">{% if entry.kind == 'host' %}You’re hosting{% elif entry.kind == 'going' %}✓ Going{% elif entry.kind == 'waitlisted' %}On the waitlist{% elif popover.interested %}✓ Interested{% elif not event.is_free %}Tickets from the host{% elif not event.rsvp_required %}Drop-in, no RSVP needed{% else %}Not RSVP’d yet{% endif %}</span>
     {% comment %}Same order as the event page's RSVP button: paid events sell tickets, drop-in events need no RSVP.{% endcomment %}
-    <a class="week-link" href="{% url 'event_detail' selected.event.slug %}">{% if is_planned and not selected.event.is_free %}View and get tickets{% elif is_planned and selected.event.rsvp_required %}View and RSVP{% else %}View event{% endif %}</a>
-    {% if is_planned %}
-    <form method="post" action="{% url 'my_week_remove' selected.event.pk %}">{% csrf_token %}{% if next_week %}<input type="hidden" name="week" value="next">{% endif %}<button class="week-button danger" type="submit">Remove from plan</button></form>
+    <a class="week-link" href="{% url 'event_detail' event.slug %}">{% if popover.is_planned and not event.is_free %}View and get tickets{% elif popover.is_planned and event.rsvp_required %}View and RSVP{% else %}View event{% endif %}</a>
+    {% if popover.is_planned %}
+    <form method="post" action="{% url 'my_week_remove' event.pk %}">{% csrf_token %}{% if next_week %}<input type="hidden" name="week" value="next">{% endif %}<button class="week-button danger" type="submit">Remove from plan</button></form>
     {% endif %}
   </div>
 </div>
+{% endwith %}

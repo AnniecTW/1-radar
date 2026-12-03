@@ -1,6 +1,6 @@
 {% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}My Week{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-cards.css' %}?v=8"><link rel="stylesheet" href="{% static 'radar/planner.css' %}?v=3">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-cards.css' %}?v=8"><link rel="stylesheet" href="{% static 'radar/planner.css' %}?v=4">{% endblock %}
 {% block content %}
 <header class="week-header">
   <div>
@@ -56,7 +56,7 @@
             {% for slot in day.free %}<div class="week-free" style="top: {{ slot.top }}px; height: {{ slot.height }}px" aria-hidden="true"></div>{% endfor %}
             {% for hour in hours %}<div class="week-line" style="top: {{ hour.top }}px" aria-hidden="true"></div>{% endfor %}
             {% for block in day.blocks %}
-            <a class="week-event kind-{{ block.entry.kind }}{% if block.entry.overlaps_with %} is-overlap{% endif %}{% if not block.entry.fits %} is-outside{% endif %}{% if block.selected %} is-selected{% endif %}"
+            <a data-event="{{ block.entry.event.pk }}" class="week-event kind-{{ block.entry.kind }}{% if block.entry.overlaps_with %} is-overlap{% endif %}{% if not block.entry.fits %} is-outside{% endif %}{% if block.selected %} is-selected{% endif %}"
                href="?{% if next_week %}week=next&amp;{% endif %}event={{ block.entry.event.pk }}#selected"{% if block.selected %} aria-current="true"{% endif %}
                style="top: {{ block.top }}px; height: {{ block.height }}px; left: calc({{ block.left }}% + 1px); width: calc({{ block.width }}% - 2px)"
                aria-label="{{ block.entry.event.title }}, {{ block.entry.event.start_at|date:'D' }} {{ block.entry.event.start_at|time:'g:i A' }} to {{ block.entry.event.end_at|time:'g:i A' }}, {{ block.kind_label|lower }}{% if block.entry.overlaps_with %}, overlaps another event{% endif %}{% if not block.entry.fits %}, outside your free time{% endif %}">
@@ -67,7 +67,7 @@
               {% if not block.entry.fits %}<em class="tag tag-outside">Outside free time</em>{% endif %}
             </a>
             {% endfor %}
-            {% if popover and popover.day == forloop.counter0 %}{% include 'planner/_popover.html' %}{% endif %}
+            {% for block in day.blocks %}{% include 'planner/_popover.html' %}{% endfor %}
           </div>
           {% endfor %}
         </div>
@@ -91,5 +91,5 @@
     {% if cards|length > 7 %}<button class="week-button week-load-more" type="button" data-load-more>Load more</button>{% endif %}
   </aside>
 </div>
-<script src="{% static 'radar/planner.js' %}?v=2" defer></script>
+<script src="{% static 'radar/planner.js' %}?v=3" defer></script>
 {% endblock %}
