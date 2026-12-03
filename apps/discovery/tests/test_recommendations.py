@@ -342,6 +342,17 @@ class ExploreMapLocationTests(RecommendationTestCase):
             'bbox': '-88.4,39.9,-88.0,40.3', 'date': 'all', 'walk': '1', 'lat': '40.1024', 'lng': '-88.2276'})
         self.assertEqual([event['title'] for event in response.json()['events']], ['South Quad Picnic'])
 
+    def test_a_filter_change_gets_every_match_and_search_this_area_only_the_visible_ones(self):
+        self.make_event('Quad Day', location=Point(-88.227, 40.107, srid=4326))
+        self.make_event('Chicago Trip', location=Point(-87.63, 41.88, srid=4326), is_free=False)
+        def titles(**params):
+            response = self.client.get(reverse('map_events'), {'date': 'all', **params})
+            return sorted(event['title'] for event in response.json()['events'])
+        self.assertEqual(titles(), ['Chicago Trip', 'Quad Day'])
+        self.assertEqual(titles(free='1'), ['Quad Day'])
+        self.assertEqual(titles(bbox='-88.4,39.9,-88.0,40.3'), ['Quad Day'])
+        self.assertEqual(self.client.get(reverse('map_events'), {'bbox': '1,2,3'}).status_code, 400)
+
     def test_guests_keep_the_map_controls_but_share_nothing(self):
         self.client.logout()
         response = self.explore()

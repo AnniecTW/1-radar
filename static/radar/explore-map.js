@@ -5,31 +5,89 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---- Filters -------------------------------------------------------------------------------
+  // A filter change updates config (the page's current filters), the address and the hidden fields that carry
+  // the filters into the top-bar search, then reloads only the pins and the result list (refresh, set once the
+  // map has loaded). Until then, or without the map, it loads the page as before.
+  let refresh = null;
+  const pageUrl = () => {
+    const url = new URL(location.pathname, location.origin);
+    if (config.q) url.searchParams.set('q', config.q);
+    url.searchParams.set('date', config.date);
+    if (config.category) url.searchParams.set('category', config.category);
+    for (const key of ['free', 'indoors', 'quiet', 'walk']) if (config[key]) url.searchParams.set(key, '1');
+    if (config.sort === 'popular') url.searchParams.set('sort', 'popular');
+    return url;
+  };
+  const setHidden = (form, name, value) => {
+    if (!form) return;
+    form.querySelectorAll(`input[type="hidden"][name="${name}"]`).forEach((input) => input.remove());
+    if (!value) return;
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'hidden', name, value });
+    form.append(input);
+  };
   const filterForm = document.querySelector('.map-filter-form');
+  const syncFilterFields = () => {
+    filterForm?.querySelectorAll('[data-toggle-param]').forEach((button) => {
+      const on = Boolean(config[button.dataset.toggleParam]);
+      button.classList.toggle('selected', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    const topbar = document.querySelector('form.search[role="search"]');
+    setHidden(topbar, 'date', config.date);
+    setHidden(topbar, 'category', config.category);
+    for (const key of ['free', 'indoors', 'quiet', 'walk']) setHidden(topbar, key, config[key] ? '1' : '');
+    for (const key of ['indoors', 'quiet']) setHidden(filterForm, key, config[key] ? '1' : '');
+    const sort = config.sort === 'popular' ? 'popular' : '';
+    setHidden(topbar, 'sort', sort);
+    setHidden(filterForm, 'sort', sort);
+    setHidden(filterForm, 'q', config.q);
+    const label = document.getElementById('result-label');
+    if (label) label.dataset.searching = config.q ? '1' : '';
+  };
+  const changeFilters = (update) => {
+    update(config);
+    syncFilterFields();
+    if (!refresh) { location.assign(pageUrl()); return; }
+    history.replaceState(null, '', pageUrl());
+    refresh();
+  };
+
   if (filterForm) {
     document.addEventListener('keydown', (event) => { if (event.key === 'Tab') document.body.classList.add('keyboard-focus-mode'); });
     document.addEventListener('pointerdown', () => document.body.classList.remove('keyboard-focus-mode'));
-    // Indoors / Quiet events switch their own URL parameter, so they combine with the search text.
+    // Indoors / Quiet events each switch their own filter, so they combine with the search text.
     filterForm.querySelectorAll('[data-toggle-param]').forEach((button) => button.addEventListener('click', () => {
-      const url = new URL(location.href);
-      const { toggleParam: param, toggleValue: value } = button.dataset;
-      if (url.searchParams.get(param) === value) url.searchParams.delete(param); else url.searchParams.set(param, value);
-      location.assign(url);
+      changeFilters((filters) => { filters[button.dataset.toggleParam] = !filters[button.dataset.toggleParam]; });
     }));
     const dateSelect = filterForm.querySelector('select[name="date"]');
     const dateCaption = dateSelect?.closest('.date-filter-content')?.querySelector('small');
     const syncDateCaption = () => { if (dateCaption && dateSelect?.selectedOptions[0]) dateCaption.textContent = dateSelect.selectedOptions[0].dataset.caption || ''; };
     syncDateCaption();
-    dateSelect?.addEventListener('change', () => { syncDateCaption(); filterForm.requestSubmit(); });
-    filterForm.querySelector('select[name="category"]')?.addEventListener('change', () => filterForm.requestSubmit());
+    dateSelect?.addEventListener('change', () => { syncDateCaption(); changeFilters((filters) => { filters.date = dateSelect.value; }); });
+    const categorySelect = filterForm.querySelector('select[name="category"]');
+    categorySelect?.addEventListener('change', () => changeFilters((filters) => { filters.category = categorySelect.value; }));
     filterForm.querySelectorAll('input[type="checkbox"][name="free"],input[type="checkbox"][name="walk"]')
-      .forEach((input) => input.addEventListener('change', () => filterForm.requestSubmit()));
+      .forEach((input) => input.addEventListener('change', () => changeFilters((filters) => { filters[input.name] = input.checked; })));
+  }
+
+  // The top-bar search works the same way: searching, or clearing the box, updates the map in place.
+  const topbarSearch = document.querySelector('form.search[role="search"]');
+  const searchInput = topbarSearch?.querySelector('input[name="q"]');
+  if (searchInput) {
+    topbarSearch.addEventListener('submit', (event) => {
+      if (!refresh) return;
+      event.preventDefault();
+      const text = searchInput.value.trim();
+      if (text !== config.q) changeFilters((filters) => { filters.q = text; });
+    });
+    searchInput.addEventListener('input', () => {
+      if (!searchInput.value.trim() && config.q) changeFilters((filters) => { filters.q = ''; });
+    });
   }
 
   document.getElementById('results-sort')?.addEventListener('change', (event) => {
-    const url = new URL(location.href);
-    if (event.target.value === 'popular') url.searchParams.set('sort', 'popular'); else url.searchParams.delete('sort');
-    location.assign(url);
+    changeFilters((filters) => { filters.sort = event.target.value === 'popular' ? 'popular' : 'date'; });
   });
 
   // ---- Map -----------------------------------------------------------------------------------
@@ -216,44 +274,82 @@
     status.hidden = true;
   };
 
-  async function fetchArea(bounds, centerCoords) {
+  // Results already fetched are kept for a minute, so switching back to filters you just used is instant.
+  // Saving an event changes its card, so that clears them.
+  const CACHE_MS = 60000;
+  const cache = new Map();
+  list.addEventListener('submit', () => cache.clear(), true);
+  let latestRequest = 0;
+
+  const apiUrl = (bounds, centerCoords) => {
     const url = new URL('/api/map-events/', location.origin);
-    url.searchParams.set('bbox', [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()].join(','));
+    if (bounds) url.searchParams.set('bbox', [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()].join(','));
     for (const key of ['date', 'category', 'q', 'sort']) url.searchParams.set(key, config[key]);
     for (const key of ['free', 'indoors', 'quiet']) if (config[key]) url.searchParams.set(key, '1');
     if (config.walk) {
       url.searchParams.set('walk', '1');
       if (centerCoords) { url.searchParams.set('lat', centerCoords[0]); url.searchParams.set('lng', centerCoords[1]); }
     }
-    list.setAttribute('aria-busy', 'true');
-    list.innerHTML = '<div class="event-skeletons" aria-label="Loading events">'
-      + Array.from({ length: 3 }, () => '<div class="event-skeleton"><i></i><span><b></b><b></b><b></b></span></div>').join('') + '</div>';
-    status.hidden = false;
-    status.textContent = 'Updating events…';
-    try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      showResults(data.events, data.cards_html);
-    } finally {
-      list.removeAttribute('aria-busy');
+    return url;
+  };
+  // The page arrived with these results, so its own filters count as fetched.
+  if (!config.walk) cache.set(apiUrl(null).href, { at: Date.now(), data: { events: initialPoints, cards_html: list.innerHTML } });
+
+  // Without bounds, every event that matches the filters, like the page itself. Returns false when a newer
+  // request replaced this one before it finished, so its results were not shown.
+  async function fetchArea(bounds, centerCoords) {
+    const url = apiUrl(bounds, centerCoords);
+    const request = ++latestRequest;
+    let hit = cache.get(url.href);
+    if (!hit || Date.now() - hit.at > CACHE_MS) {
+      list.setAttribute('aria-busy', 'true');
+      list.innerHTML = '<div class="event-skeletons" aria-label="Loading events">'
+        + Array.from({ length: 3 }, () => '<div class="event-skeleton"><i></i><span><b></b><b></b><b></b></span></div>').join('') + '</div>';
+      status.hidden = false;
+      status.textContent = 'Updating events…';
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        hit = { at: Date.now(), data: await response.json() };
+        cache.set(url.href, hit);
+      } finally {
+        if (request === latestRequest) list.removeAttribute('aria-busy');
+      }
     }
+    if (request !== latestRequest) return false;
+    showResults(hit.data.events, hit.data.cards_html);
+    return true;
   }
+
+  // Fits every event on the map, and the user's approximate location too when they shared one.
+  const frameEvents = (points, animate) => {
+    const framed = points.map((point) => [point.lng, point.lat]);
+    if (Array.isArray(shared)) framed.push([shared[1], shared[0]]);
+    const duration = animate && !reducedMotion ? 600 : 0;
+    if (framed.length > 1) {
+      const bounds = new maplibregl.LngLatBounds();
+      framed.forEach((lngLat) => bounds.extend(lngLat));
+      map.fitBounds(bounds, { padding: 64, maxZoom: 14, duration });
+    } else if (framed.length === 1) {
+      map.easeTo({ center: framed[0], duration });
+    }
+  };
 
   map.on('load', async () => {
     status.hidden = true;
     addHeatmap(); // no-op if 'style.load' already added it
     showResults(initialPoints);
-    // Show every event, and the user's approximate location too when they shared one.
-    const framed = initialPoints.map((point) => [point.lng, point.lat]);
-    if (Array.isArray(shared)) framed.push([shared[1], shared[0]]);
-    if (framed.length > 1) {
-      const bounds = new maplibregl.LngLatBounds();
-      framed.forEach((lngLat) => bounds.extend(lngLat));
-      map.fitBounds(bounds, { padding: 64, maxZoom: 14, duration: 0 });
-    } else if (framed.length === 1) {
-      map.setCenter(framed[0]);
-    }
+    frameEvents(initialPoints, false);
+    // From now on a filter change reloads only the pins and the list, then fits the map to them again.
+    refresh = async () => {
+      searchAreaButton.hidden = true;
+      try {
+        if (await fetchArea(null, config.walk ? await getLocation() : null)) frameEvents(currentPoints, true);
+      } catch {
+        status.hidden = false;
+        status.textContent = 'Could not load events. Please try again.';
+      }
+    };
     if (config.walk) {
       try { await fetchArea(map.getBounds(), await getLocation()); } catch {
         status.hidden = false;

@@ -83,5 +83,5 @@
 <script>window.RADAR_MAP={key:"{{ maptiler_key|escapejs }}",category:"{{ selected_category|escapejs }}",date:"{{ selected_date|escapejs }}",q:"{{ search_text|escapejs }}",free:{{ free_only|yesno:'true,false' }},indoors:{{ indoors_only|yesno:'true,false' }},quiet:{{ quiet_only|yesno:'true,false' }},walk:{{ walk_only|yesno:'true,false' }},sort:"{% if popular_sort %}popular{% else %}date{% endif %}",shareUrl:"{% if user.is_authenticated and location_allowed %}{% url 'share_location' %}{% endif %}",csrf:"{{ csrf_token }}"};</script>
 <script src="{% static 'radar/signin-gate.js' %}?v=1"></script>
 <script src="{% static 'radar/map-location.js' %}?v=1" defer></script>
-<script src="{% static 'radar/explore-map.js' %}?v=6" defer></script>
+<script src="{% static 'radar/explore-map.js' %}?v=8" defer></script>
 {% endblock %}
