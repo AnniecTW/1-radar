@@ -58,9 +58,11 @@
     map.on('click', (e) => placePin(e.latlng, false));
   };
   clearButton?.addEventListener('click', clearPin);
+  // Picking a building moves the pin to it, even if an earlier building (or a click) already placed one:
+  // choosing a new building means the event moved. The host can still click the map to fine-tune the spot.
   $('venue')?.addEventListener('change', (e) => {
     const point = venuePoints[e.target.value];
-    if (point && !lat.value) placePin(point, true);
+    if (point) placePin(point, true);
   });
 
   // Cover preview.

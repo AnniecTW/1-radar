@@ -275,7 +275,7 @@
 {{ verified_slugs|json_script:"verified-slugs" }}
 {{ venue_points|json_script:"venue-points" }}
 {{ map_center|json_script:"map-center" }}
-<script src="{% static 'radar/event-form.js' %}?v=6" defer></script>
+<script src="{% static 'radar/event-form.js' %}?v=7" defer></script>
 {% if flyer_review %}{{ flyer_review|json_script:"flyer-review" }}<script src="{% static 'radar/flyer-review.js' %}" defer></script>{% endif %}
 {% endif %}
 {% endblock %}
