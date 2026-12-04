@@ -3,6 +3,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
+from apps.ai import moderation
 from apps.organizations.models import OrganizationMembership
 from apps.organizations.permissions import user_can_manage_events
 from apps.notifications.models import Notification
@@ -246,7 +247,8 @@ def clean_agenda(rows, *, start=None, end=None) -> tuple[list[dict], str]:
     """Check the Schedule rows from the form. `start` and `end` are the event's campus-time times, when known.
 
     Returns (items sorted by time, error message or ''). Fully blank rows are dropped; each other row needs a time
-    and a title, and its time must fall within the event (from the start up to, not including, the end).
+    and a title, and its time must fall within the event (from the start up to, not including, the end). Titles and
+    descriptions go through content moderation like the rest of the event's text (let through if it's unavailable).
     """
     from datetime import time
 
@@ -269,6 +271,9 @@ def clean_agenda(rows, *, start=None, end=None) -> tuple[list[dict], str]:
         items.append({'start_time': start_time, 'title': title[:title_max], 'description': description[:description_max]})
     if len(items) > MAX_AGENDA_ITEMS:
         return [], f'A schedule can have up to {MAX_AGENDA_ITEMS} items.'
+    text_check = moderation.check_text(*(part for item in items for part in (item['title'], item['description'])))
+    if text_check.blocked:
+        return [], moderation.blocked_message(text_check, 'schedule') + ' Edit it, then save again.'
     return sorted(items, key=lambda item: item['start_time']), ''
 
 
