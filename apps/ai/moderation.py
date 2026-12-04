@@ -3,7 +3,7 @@
 Images and text get a severity (0, 2, 4 or 6) for four categories: Hate, Sexual, Violence and SelfHarm.
 Anything at or above CONTENT_SAFETY_BLOCK_SEVERITY is blocked.
 
-The checks are skipped (status "off") until AZURE_CONTENT_SAFETY_ENDPOINT and AZURE_CONTENT_SAFETY_KEY are both
+The checks are skipped (status "off") until the CONTENT_SAFETY_ENDPOINT and CONTENT_SAFETY_KEY env vars are both
 set, and always during `manage.py test`; tests turn them on with override_settings and mock urlopen. If Azure
 can't be reached the status is "unavailable" and each caller decides: text is let through, images are not
 attached. Logs never include the key or the content.

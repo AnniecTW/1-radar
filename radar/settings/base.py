@@ -195,8 +195,12 @@ GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '')
 GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', '')
 # Content moderation (Azure AI Content Safety, apps/ai/moderation.py) for flyers, event covers and text, and
 # organization logos and text. Skipped until both values are set, and always during `manage.py test`.
-AZURE_CONTENT_SAFETY_ENDPOINT = os.environ.get('AZURE_CONTENT_SAFETY_ENDPOINT', '').strip()
-AZURE_CONTENT_SAFETY_KEY = os.environ.get('AZURE_CONTENT_SAFETY_KEY', '').strip()
+# Env vars CONTENT_SAFETY_ENDPOINT / CONTENT_SAFETY_KEY (as set on the Azure web app); the older
+# AZURE_CONTENT_SAFETY_* names still work as a fallback.
+AZURE_CONTENT_SAFETY_ENDPOINT = (os.environ.get('CONTENT_SAFETY_ENDPOINT')
+                                 or os.environ.get('AZURE_CONTENT_SAFETY_ENDPOINT', '')).strip()
+AZURE_CONTENT_SAFETY_KEY = (os.environ.get('CONTENT_SAFETY_KEY')
+                            or os.environ.get('AZURE_CONTENT_SAFETY_KEY', '')).strip()
 CONTENT_SAFETY_ENABLED = sys.argv[1:2] != ['test']
 # Severity is 0, 2, 4 or 6 per category; 4 ("medium") and above is blocked.
 CONTENT_SAFETY_BLOCK_SEVERITY = int(os.environ.get('CONTENT_SAFETY_BLOCK_SEVERITY', '4'))

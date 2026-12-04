@@ -1,6 +1,6 @@
 """Check images and text with Azure AI Content Safety and print the verdicts. Saves nothing.
 
-Needs AZURE_CONTENT_SAFETY_ENDPOINT and AZURE_CONTENT_SAFETY_KEY. Each image or text is one Azure call:
+Needs CONTENT_SAFETY_ENDPOINT and CONTENT_SAFETY_KEY. Each image or text is one Azure call:
 
     python manage.py check_content_safety "../Demo flyers/flyer-boba-build-night.png" --text "Boba & Build Night"
 """
@@ -18,8 +18,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         if not moderation.is_enabled():
-            raise CommandError('Content Safety is not configured: set AZURE_CONTENT_SAFETY_ENDPOINT and '
-                               'AZURE_CONTENT_SAFETY_KEY for this command.')
+            raise CommandError('Content Safety is not configured: set CONTENT_SAFETY_ENDPOINT and '
+                               'CONTENT_SAFETY_KEY for this command.')
         if not options['paths'] and not options['text']:
             raise CommandError('Give at least one image path or --text.')
         for path in options['paths']:
