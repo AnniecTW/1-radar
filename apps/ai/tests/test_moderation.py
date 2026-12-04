@@ -279,6 +279,26 @@ class EventFormModerationTests(HostTestCase):
         self.post(scores(text=moderation._Unavailable))
         self.assertTrue(Event.objects.filter(title='Robot Battle Night').exists())
 
+    AGENDA = {'agenda_time': ['19:00', '19:30'], 'agenda_title': ['Check-in', 'Battles'],
+              'agenda_description': ['', '[agenda words]']}
+
+    def test_a_clean_schedule_is_checked_and_saved(self):
+        _, analyze = self.post(scores(), **self.AGENDA)
+        sent = [call.args[1]['text'] for call in analyze.call_args_list]
+        self.assertTrue(any('Check-in' in text and '[agenda words]' in text for text in sent))
+        self.assertEqual(Event.objects.get(title='Robot Battle Night').agenda_items.count(), 2)
+
+    def test_a_blocked_schedule_is_not_saved(self):
+        def analyze(operation, body):  # Only the schedule's text is violent.
+            return {**CLEAN, 'Violence': 6 if '[agenda words]' in body['text'] else 0}
+        response, _ = self.post(analyze, **self.AGENDA)
+        self.assertContains(response, 'This schedule can&#x27;t be used on Radar because it appears to contain violent')
+        self.assertFalse(Event.objects.exists())
+
+    def test_no_schedule_means_no_extra_check(self):
+        _, analyze = self.post(scores())
+        self.assertEqual(analyze.call_count, 1)  # Only the event's own text.
+
 
 @override_settings(MEDIA_ROOT=MEDIA, STORAGES=LOCAL_STORAGES, **ENABLED)
 class OrganizationModerationTests(HostTestCase):
