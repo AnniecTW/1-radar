@@ -34,10 +34,16 @@ def upload_flyer_page(request):
                 error = 'A verified campus member is required to host events.'
             else:
                 if flyer.status != flyer.Status.SUCCEEDED:
+                    notice = "We couldn't read this flyer, so fill in the form yourself."
+                    if flyer.image:
+                        notice += ' Your flyer is already attached as the cover image.'
+                    messages.warning(request, notice)
+                elif not flyer.image:
+                    # Content moderation couldn't be reached, so the image wasn't kept.
                     messages.warning(
                         request,
-                        "We couldn't read this flyer, so fill in the form yourself. "
-                        'Your flyer is already attached as the cover image.',
+                        "We couldn't check the flyer image right now, so it isn't attached as the cover. "
+                        'Add a cover image yourself if you like.',
                     )
                 return redirect(f"{reverse('create_event')}?flyer={flyer.pk}")
 

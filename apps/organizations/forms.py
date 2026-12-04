@@ -1,6 +1,8 @@
 from django import forms
 from django.core import signing
 
+from apps.ai import moderation
+
 from .models import Organization
 
 MAX_LOGO_BYTES = 2 * 1024 * 1024
@@ -34,7 +36,17 @@ class OrganizationForm(forms.Form):
         logo = self.cleaned_data.get('logo')
         if logo and logo.size > MAX_LOGO_BYTES:
             raise forms.ValidationError('Logo must be 2 MB or smaller.')
+        if logo:
+            moderation.validate_uploaded_image(logo)
         return logo
+
+    def clean(self):
+        data = super().clean()
+        text_check = moderation.check_text(data.get('name'), data.get('description'))
+        if text_check.blocked:
+            self.add_error(None, moderation.blocked_message(text_check, "organization's name or description")
+                           + ' Edit it, then save again.')
+        return data
 
 
 class VerificationRequestForm(forms.Form):

@@ -10,6 +10,8 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.utils import timezone
 
+from apps.ai import moderation
+
 from .extraction import (
     ExtractionError,
     FlyerImageError,
@@ -60,11 +62,13 @@ def _organizations_for(user):
 
 
 def process_flyer(*, user, upload, today=None):
-    """Store the flyer, read it with the vision model, and return the FlyerUpload.
+    """Check the flyer, store it, read it with the vision model, and return the FlyerUpload.
 
-    Raises FlyerUploadError for problems the host can fix (file type, size, daily limit).
-    A failed model call is not an error here: the FlyerUpload is marked failed and the host
-    continues with the manual form, with the flyer attached as the cover image.
+    Raises FlyerUploadError for problems the host can fix (file type, size, daily limit) and for flyers that
+    content moderation blocks (the image, or the text read from it); a blocked flyer is not kept.
+    A failed model call is not an error here: the FlyerUpload is marked failed and the host continues with
+    the manual form, with the flyer attached as the cover image. If moderation is configured but can't be
+    reached, the flyer is still read but its image is not stored or attached.
     """
     from apps.discovery.selectors import get_campus_timezone
     from apps.interests.models import Interest
@@ -83,21 +87,31 @@ def process_flyer(*, user, upload, today=None):
     except FlyerImageError as error:
         raise FlyerUploadError(str(error)) from None
 
-    try:
-        name = default_storage.save(f'flyers/{uuid.uuid4().hex}.jpg', ContentFile(jpeg))
-        image_url = default_storage.url(name)
-    except Exception:
-        logger.exception('Flyer image upload failed')
-        raise FlyerUploadError("The image couldn't be saved right now. Try again, or use the form.") from None
+    image_check = moderation.check_image(jpeg)
+    if image_check.blocked:
+        # Recorded so it counts toward the daily limit; the image itself is never stored.
+        flyer = FlyerUpload.objects.create(uploaded_by=user, image='', model_name=model_id())
+        _refuse(flyer, image_check, moderation.blocked_message(image_check, 'image'))
+
+    stored_name, image_url = '', ''
+    if not image_check.unavailable:
+        try:
+            stored_name = default_storage.save(f'flyers/{uuid.uuid4().hex}.jpg', ContentFile(jpeg))
+            image_url = default_storage.url(stored_name)
+        except Exception:
+            logger.exception('Flyer image upload failed')
+            raise FlyerUploadError("The image couldn't be saved right now. Try again, or use the form.") from None
 
     flyer = FlyerUpload.objects.create(
         uploaded_by=user, image=image_url, status=FlyerUpload.Status.PROCESSING, model_name=model_id(),
     )
     started = time.monotonic()
     answer = None
+    text_check = None
     try:
         answer = call_vision_model(jpeg)
         raw = parse_answer(answer)
+        text_check = moderation.check_text(raw['title'], raw['description'], raw['organizer'], raw['location'])
         tz = get_campus_timezone()
         values, confidence, review = build_form_values(
             raw,
@@ -116,9 +130,31 @@ def process_flyer(*, user, upload, today=None):
     flyer.raw_response = {'answer': answer} if answer is not None else None
     flyer.latency_ms = round((time.monotonic() - started) * 1000)
     flyer.processed_at = timezone.now()
+    if text_check is not None and text_check.blocked:
+        if stored_name:
+            _delete_quietly(stored_name)
+        flyer.image, flyer.extracted_data, flyer.confidence = '', None, None
+        _refuse(flyer, text_check, moderation.blocked_message(text_check, "flyer's text"))
     flyer.save()
     logger.info('Flyer %s %s in %s ms', flyer.pk, flyer.status, flyer.latency_ms)
     return flyer
+
+
+def _refuse(flyer, verdict, message):
+    flyer.status = FlyerUpload.Status.FAILED
+    flyer.error_message = f"Blocked by content moderation: {', '.join(verdict.categories)}"
+    flyer.processed_at = flyer.processed_at or timezone.now()
+    flyer.save()
+    logger.warning('Flyer %s from user %s blocked by content moderation (%s)',
+                   flyer.pk, flyer.uploaded_by_id, ', '.join(verdict.categories))
+    raise FlyerUploadError(f'{message} Upload a photo of the event flyer, or create the event with the form.')
+
+
+def _delete_quietly(name):
+    try:
+        default_storage.delete(name)
+    except Exception:
+        logger.exception('Could not delete blocked flyer image %s', name)
 
 
 def get_flyer_for_review(user, flyer_id):

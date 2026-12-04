@@ -4,6 +4,7 @@ from django import forms
 from django.core import signing
 from django.utils import timezone
 
+from apps.ai import moderation
 from apps.interests.models import Interest
 from apps.venues.models import Venue
 
@@ -118,6 +119,8 @@ class EventForm(forms.Form):
         cover = self.cleaned_data.get('cover')
         if cover and cover.size > MAX_COVER_BYTES:
             raise forms.ValidationError('Choose an image under 5 MB.')
+        if cover:
+            moderation.validate_uploaded_image(cover)
         return cover
 
     def _combine(self, day, time):
@@ -132,6 +135,13 @@ class EventForm(forms.Form):
             self.add_error('end_time', 'The end time must be after the start time.')
         if (data.get('latitude') is None) != (data.get('longitude') is None):
             self.add_error('location_text', 'Drop the pin again: its position was incomplete.')
+        text_check = moderation.check_text(
+            data.get('title'), data.get('description'), data.get('location_text'),
+            data.get('price_text'), data.get('contact_info'),
+        )
+        if text_check.blocked:
+            self.add_error(None, moderation.blocked_message(text_check, "event's title, description or details")
+                           + ' Edit it, then save again.')
 
         kind = data.get('kind')
         if kind != 'rsvp':

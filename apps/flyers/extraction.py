@@ -98,6 +98,13 @@ DAY_RANGE_RE = re.compile(
     r'(?![/.:-]\d)(?!\s*(?:[ap]\.?m\b|[ap]\b|:\d|\.\d))',
     re.IGNORECASE,
 )
+# "Nov 5, 2026 - Feb 27, 2027", "Dec 5 2026 to Dec 7 2026": both ends name a month, each may carry a year.
+_MONTH_DAY_YEAR = (
+    r'(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:,?\s*(?:(?:19|20)\d{2}|[\'’]\d{2}))?'
+)
+MONTH_DATE_RANGE_RE = re.compile(
+    rf'\b({_MONTH_DAY_YEAR})\s*{_DATE_RANGE_SEP}\s*{_MONTH_DAY_YEAR}\b', re.IGNORECASE,
+)
 WEEKDAY_RANGE_RE = re.compile(
     rf'\b((?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?)\s*{_DATE_RANGE_SEP}\s*(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?',
     re.IGNORECASE,
@@ -336,7 +343,7 @@ def _weekday_in(lowered):
 
 def _first_day_of_range(text):
     """Return (text with a multi-day range cut to its first day, whether it was a range)."""
-    for pattern in (NUMERIC_DATE_RANGE_RE, DAY_RANGE_RE, WEEKDAY_RANGE_RE):
+    for pattern in (NUMERIC_DATE_RANGE_RE, MONTH_DATE_RANGE_RE, DAY_RANGE_RE, WEEKDAY_RANGE_RE):
         shortened, count = pattern.subn(r'\1', text, count=1)
         if count:
             return shortened, True
