@@ -34,6 +34,7 @@ CONTENT_LABELS = {
     'external_url': 'Ticket link',
     'contact_info': 'Contact',
     'categories': 'Categories',
+    'agenda': 'Schedule',
 }
 
 
@@ -60,6 +61,10 @@ def get_content(event) -> dict[str, str]:
         'external_url': (event.external_url or '') if paid else '',
         'contact_info': (event.contact_info or '') if paid else '',
         'categories': ', '.join(event.interests.order_by('name').values_list('name', flat=True)),
+        'agenda': '\n'.join(
+            f"{item.start_time:%H:%M} {item.title}" + (f' — {item.description}' if item.description else '')
+            for item in event.agenda_items.all()
+        ),
     }
 
 

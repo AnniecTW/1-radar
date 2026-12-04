@@ -145,6 +145,23 @@ class EventInterest(models.Model):
         return f'{self.event} → {self.interest}'
 
 
+class EventAgendaItem(models.Model):
+    """One line of an event's optional schedule ("18:30 Opening"). Shown sorted by time; at most MAX_ITEMS."""
+    MAX_ITEMS = 10
+
+    id = models.BigAutoField(primary_key=True)
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='agenda_items')
+    start_time = models.TimeField()  # Campus time, on the event's day.
+    title = models.CharField(max_length=80)
+    description = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ['start_time', 'id']
+
+    def __str__(self):
+        return f'{self.start_time:%H:%M} {self.title}'
+
+
 class EventReport(models.Model):
     class Reason(models.TextChoices):
         SPAM = 'spam'

@@ -28,11 +28,14 @@ from .selectors import (
     list_my_events,
 )
 from .services import (
+    MAX_AGENDA_ITEMS,
     MAX_EXTRA_DATES,
     MAX_EXTRA_DESCRIPTION,
     MAX_REPORT_DETAILS,
+    clean_agenda,
     clean_extra_dates,
     publish_extra_dates,
+    set_event_agenda,
     assign_checkin_staff,
     cancel_event,
     delete_draft_event,
@@ -68,7 +71,7 @@ def download_event_calendar(request, slug):
 
 
 def show_event_detail(request, slug):
-    event = Event.objects.select_related('organization', 'venue', 'host_user').prefetch_related('interests').filter(slug=slug).first()
+    event = Event.objects.select_related('organization', 'venue', 'host_user').prefetch_related('interests', 'agenda_items').filter(slug=slug).first()
     if event is None:
         raise Http404
     # FR-73: drafts are visible only to their hosts (and platform staff), whatever the visibility setting.
@@ -449,6 +452,17 @@ def _flyer_review(flyer):
     return (flyer.extracted_data or {}).get('review') or {}
 
 
+def _agenda_rows(post) -> list[dict]:
+    """The Schedule rows from the form, lined up by position; fully blank rows are dropped."""
+    columns = [post.getlist(name) for name in ('agenda_time', 'agenda_title', 'agenda_description')]
+    rows = []
+    for index in range(max(map(len, columns))):
+        values = [column[index] if index < len(column) else '' for column in columns]
+        if any(value.strip() for value in values):
+            rows.append(dict(zip(('time', 'title', 'description'), values)))
+    return rows
+
+
 def _extra_date_rows(post) -> list[dict]:
     """The "Also on" rows from the form. Each row posts all four fields, so the lists line up by position."""
     columns = [post.getlist(name) for name in ('also_on', 'also_on_start', 'also_on_end', 'also_on_description')]
@@ -488,12 +502,27 @@ def _event_form_page(request, event):
     context.update({'offers_extra_dates': offers_extra_dates, 'extra_date_values': extra_values,
                     'max_extra_dates': MAX_EXTRA_DATES, 'max_extra_description': MAX_EXTRA_DESCRIPTION})
 
+    # Schedule (agenda): optional timed items, saved with the event on every save.
+    if request.method == 'POST':
+        agenda_rows = _agenda_rows(request.POST)
+    else:
+        agenda_rows = [{'time': f'{item.start_time:%H:%M}', 'title': item.title, 'description': item.description}
+                       for item in (event.agenda_items.all() if event else [])]
+    context.update({'agenda_rows': agenda_rows, 'max_agenda_items': MAX_AGENDA_ITEMS})
+
     if request.method == 'POST':
         publishing = action == 'publish' or is_published
         form = EventForm(request.POST, request.FILES, publishing=publishing, **form_kwargs)
         if event:
             form.fields['host'].disabled = True
             form.fields['host'].initial = 'me' if not event.organization_id else event.organization.slug
+        form.is_valid()  # Fills cleaned_data (and errors) so the schedule can be checked against the times.
+        start_at, end_at = form.cleaned_data.get('start_at'), form.cleaned_data.get('end_at')
+        agenda_items, agenda_error = clean_agenda(
+            agenda_rows,
+            start=timezone.localtime(start_at, tz).time() if start_at else None,
+            end=timezone.localtime(end_at, tz).time() if end_at else None,
+        )
         extra_dates, extra_error = [], ''
         if extra_values and form.is_valid():
             start_at, end_at = form.cleaned_data.get('start_at'), form.cleaned_data.get('end_at')
@@ -505,10 +534,14 @@ def _event_form_page(request, event):
                 main_start=main_start.time() if main_start else None, main_end=main_end.time() if main_end else None,
                 today=timezone.localtime(now, tz).date(), now=now, tz=tz,
             )
-        if extra_error and action == 'publish':
+        if agenda_error:
+            context['agenda_error'] = agenda_error  # Nothing saved yet; the rows stay in the form.
+        elif extra_error and action == 'publish':
             context['extra_date_error'] = extra_error  # Nothing saved yet; fix the dates and publish again.
         elif form.is_valid():
             saved = _save(request, form, event, organizations)
+            if saved:
+                set_event_agenda(event=saved, items=agenda_items)
             if saved and flyer:
                 _link_flyer(flyer, saved, form)
             if saved and is_published:
@@ -545,6 +578,8 @@ def _event_form_page(request, event):
                 draft.fields['host'].initial = form.fields['host'].initial
             if draft.is_valid():
                 saved = _save(request, draft, event, organizations)
+                if saved:
+                    set_event_agenda(event=saved, items=agenda_items)
                 if saved and flyer:
                     _link_flyer(flyer, saved, draft)
                     flyer = None

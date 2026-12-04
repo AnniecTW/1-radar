@@ -264,3 +264,18 @@ fieldset.review-check,fieldset.review-missing{padding:10px 12px;border-radius:12
 .also-on .field-error{margin:8px 0 0}
 .also-on-note{margin:10px 0 0}
 @media(max-width:560px){.also-on-field{flex:1 1 100%}.also-on-field.time{flex:1 1 40%}.also-on-day{padding-bottom:0}}
+
+/* Create Event › Schedule (agenda): one card per item, like the "Also on" dates. */
+.agenda-list{display:flex;flex-direction:column;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.agenda-list:empty{display:none}
+.agenda-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 14px;padding:14px 14px 14px 16px;border:1px solid var(--line);border-radius:16px;background:#fffdf9}
+.agenda-field{display:flex;flex-direction:column;gap:6px;flex:1 1 170px;min-width:0}
+.agenda-field.time{flex:0 0 130px}
+.agenda-field.description{flex:2 1 240px}
+.agenda-field > span{font-size:13.5px;font-weight:600;color:var(--ink)}
+.agenda-field input{box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:1.5px solid #cdbfb2;border-radius:12px;background:var(--white);font:inherit;color:var(--ink)}
+.agenda.has-error .agenda-field input[type=time]{border-color:var(--error)}
+.agenda .field-error{margin:8px 0 0}
+.agenda .also-on-footer svg{width:16px;height:16px}
+#agenda-add[disabled]{opacity:.5;cursor:not-allowed}
+@media(max-width:560px){.agenda-field,.agenda-field.description{flex:1 1 100%}.agenda-field.time{flex:1 1 auto}}

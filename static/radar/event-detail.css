@@ -25,3 +25,15 @@
 .glance-card .calendar-button svg{width:18px;height:18px}
 .glance-card .calendar-button:hover{background:#f4eee8;color:#102a4c}
 .glance-card>p.calendar-note{display:block;padding:8px 4px 0;border:0;color:#687181;font-size:12.5px;text-align:center}
+
+/* Schedule (agenda) on the event page: a simple timeline, times in the event's accent colour. */
+.agenda-timeline{position:relative;margin:14px 0 0;padding:0;list-style:none}
+.agenda-timeline li{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;padding:0 0 18px}
+.agenda-timeline li:last-child{padding-bottom:0}
+.agenda-timeline li::before{content:'';position:absolute;left:104px;top:7px;width:9px;height:9px;border-radius:50%;background:#c2410c;box-shadow:0 0 0 4px #fbe9df}
+.agenda-timeline li:not(:last-child)::after{content:'';position:absolute;left:108px;top:20px;bottom:2px;border-left:2px solid #eadfd3}
+.agenda-timeline time{font-weight:700;color:#a3360a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.agenda-timeline div{padding-left:22px}
+.agenda-timeline b{display:block;color:#18293d}
+.agenda-timeline p{margin:3px 0 0;color:#596577;line-height:1.55}
+@media(max-width:700px){.agenda-timeline li{grid-template-columns:78px minmax(0,1fr);gap:10px}.agenda-timeline li::before{left:84px}.agenda-timeline li:not(:last-child)::after{left:88px}}

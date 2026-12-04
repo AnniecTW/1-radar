@@ -1,7 +1,7 @@
 {% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}{% if event %}Edit {{ event.title|default:"draft" }}{% else %}Create Event{% endif %}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=6">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
 {% endblock %}
@@ -108,6 +108,27 @@
           <p class="field-help also-on-note">Extra dates aren't saved with drafts. Add them right before you publish.</p>
         </div>
         {% endif %}
+      </section>
+
+      <section class="form-section agenda{% if agenda_error %} has-error{% endif %}" id="agenda" data-max="{{ max_agenda_items }}">
+        <h2>Schedule <span class="field-help inline">optional</span></h2>
+        <p class="field-help">Show attendees what happens and when. Items are sorted by time and must fall within the event.</p>
+        <ul class="agenda-list" id="agenda-list">
+          {% for row in agenda_rows %}<li class="agenda-row">
+              <label class="agenda-field time"><span>Time</span><input type="time" name="agenda_time" value="{{ row.time }}"></label>
+              <label class="agenda-field"><span>Title</span><input type="text" name="agenda_title" maxlength="80" placeholder="e.g. Opening" value="{{ row.title }}"></label>
+              <label class="agenda-field description"><span>Short description <span class="field-help inline">optional</span></span><input type="text" name="agenda_description" maxlength="200" placeholder="e.g. A quick welcome and the plan for the night." value="{{ row.description }}"></label>
+              <button class="also-on-remove agenda-remove" type="button" aria-label="Remove this item"><i data-lucide="trash-2" aria-hidden="true"></i></button>
+            </li>{% endfor %}
+        </ul>
+        {% if agenda_error %}<p class="field-error" role="alert">{{ agenda_error }}</p>{% endif %}
+        <div class="also-on-footer"><button class="host-button" type="button" id="agenda-add"><i data-lucide="plus" aria-hidden="true"></i>Add item</button><span class="field-help" id="agenda-count" aria-live="polite"></span></div>
+        <template id="agenda-row"><li class="agenda-row">
+              <label class="agenda-field time"><span>Time</span><input type="time" name="agenda_time"></label>
+              <label class="agenda-field"><span>Title</span><input type="text" name="agenda_title" maxlength="80" placeholder="e.g. Opening"></label>
+              <label class="agenda-field description"><span>Short description <span class="field-help inline">optional</span></span><input type="text" name="agenda_description" maxlength="200" placeholder="e.g. A quick welcome and the plan for the night."></label>
+              <button class="also-on-remove agenda-remove" type="button" aria-label="Remove this item"><i data-lucide="trash-2" aria-hidden="true"></i></button>
+            </li></template>
       </section>
 
       <section class="form-section{% if form.location_text.errors %} has-error{% endif %}">
@@ -254,7 +275,7 @@
 {{ verified_slugs|json_script:"verified-slugs" }}
 {{ venue_points|json_script:"venue-points" }}
 {{ map_center|json_script:"map-center" }}
-<script src="{% static 'radar/event-form.js' %}?v=5" defer></script>
+<script src="{% static 'radar/event-form.js' %}?v=6" defer></script>
 {% if flyer_review %}{{ flyer_review|json_script:"flyer-review" }}<script src="{% static 'radar/flyer-review.js' %}" defer></script>{% endif %}
 {% endif %}
 {% endblock %}

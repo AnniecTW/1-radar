@@ -191,6 +191,40 @@
     form.querySelectorAll('.action-bar button[type=submit]').forEach((button) => { button.disabled = false; });
   });
 
+  // Schedule (agenda): add and remove items. The server sorts them by time and checks they fall within the event.
+  const agenda = document.getElementById('agenda');
+  if (agenda) {
+    const list = document.getElementById('agenda-list');
+    const addButton = document.getElementById('agenda-add');
+    const count = document.getElementById('agenda-count');
+    const rowTemplate = document.getElementById('agenda-row');
+    const max = Number(agenda.dataset.max) || 10;
+    const refresh = () => {
+      const rows = list.children.length;
+      addButton.disabled = rows >= max;
+      count.textContent = rows ? `${rows} of ${max} items` : '';
+    };
+    addButton.addEventListener('click', () => {
+      if (list.children.length >= max) return;
+      list.append(rowTemplate.content.cloneNode(true));
+      const row = list.lastElementChild;
+      // The first item starts at the event's start time; later ones are left for the host to fill in.
+      const times = [...list.querySelectorAll('input[name=agenda_time]')].map((input) => input.value).filter(Boolean);
+      row.querySelector('input[name=agenda_time]').value = times.length ? '' : ($('start_time')?.value || '');
+      window.lucide?.createIcons();
+      refresh();
+      row.querySelector(times.length ? 'input[name=agenda_time]' : 'input[name=agenda_title]').focus();
+    });
+    list.addEventListener('click', (event) => {
+      const remove = event.target.closest('.agenda-remove');
+      if (!remove) return;
+      remove.closest('li').remove();
+      refresh();
+      addButton.focus();
+    });
+    refresh();
+  }
+
   // "Also on": add and remove extra dates (same time and details, published as separate events).
   const alsoOn = document.getElementById('also-on');
   if (alsoOn) {

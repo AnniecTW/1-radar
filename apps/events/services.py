@@ -9,7 +9,7 @@ from apps.notifications.models import Notification
 from apps.notifications.services import notify, notify_followers_of_new_event
 from apps.rsvps.models import RSVP, Ticket
 
-from .models import Event, EventCheckInStaff, EventInterest, EventReport
+from .models import Event, EventAgendaItem, EventCheckInStaff, EventInterest, EventReport
 from .permissions import user_can_edit_event
 from .takedowns import get_open_takedown, remove_draft, require_not_in_review
 
@@ -238,6 +238,76 @@ def save_event_from_form(*, actor, event=None, organization=None, fields, capaci
     return event
 
 
+# Agenda (optional schedule of the event: "18:00 Check-in", "18:30 Opening"...). Same day as the event.
+MAX_AGENDA_ITEMS = EventAgendaItem.MAX_ITEMS
+
+
+def clean_agenda(rows, *, start=None, end=None) -> tuple[list[dict], str]:
+    """Check the Schedule rows from the form. `start` and `end` are the event's campus-time times, when known.
+
+    Returns (items sorted by time, error message or ''). Fully blank rows are dropped; each other row needs a time
+    and a title, and its time must fall within the event (from the start up to, not including, the end).
+    """
+    from datetime import time
+
+    title_max = EventAgendaItem._meta.get_field('title').max_length
+    description_max = EventAgendaItem._meta.get_field('description').max_length
+    items = []
+    for row in rows:
+        value, title, description = ((row.get(key) or '').strip() for key in ('time', 'title', 'description'))
+        if not (value or title or description):
+            continue
+        if not value or not title:
+            return [], 'Each schedule item needs a time and a title.'
+        try:
+            start_time = time.fromisoformat(value).replace(second=0, microsecond=0)
+        except ValueError:
+            return [], f'"{value}" is not a valid time.'
+        if start and end and not (start <= start_time < end):
+            return [], (f'"{title}" at {start_time:%H:%M} is outside the event '
+                        f'({start:%H:%M}–{end:%H:%M}). Change its time or the event time.')
+        items.append({'start_time': start_time, 'title': title[:title_max], 'description': description[:description_max]})
+    if len(items) > MAX_AGENDA_ITEMS:
+        return [], f'A schedule can have up to {MAX_AGENDA_ITEMS} items.'
+    return sorted(items, key=lambda item: item['start_time']), ''
+
+
+def set_event_agenda(*, event, items) -> None:
+    """Replace the event's schedule with these cleaned items."""
+    EventAgendaItem.objects.filter(event=event).delete()
+    EventAgendaItem.objects.bulk_create(EventAgendaItem(event=event, **item) for item in items)
+
+
+def copy_agenda(*, source, targets, tz=None) -> None:
+    """Copy the source's schedule to other events. With `tz`, each copy's items move with its start time (an event
+    that starts 30 minutes later has every item 30 minutes later), and items that would fall outside it are dropped."""
+    from datetime import datetime, timedelta
+
+    items = list(EventAgendaItem.objects.filter(event=source))
+    if not items:
+        return
+    rows = []
+    for target in targets:
+        shift = timedelta(0)
+        if tz and source.start_at and target.start_at:
+            source_start = timezone.localtime(source.start_at, tz)
+            target_start = timezone.localtime(target.start_at, tz)
+            shift = (datetime.combine(target_start.date(), target_start.time())
+                     - datetime.combine(target_start.date(), source_start.time()))
+        for item in items:
+            moved = (datetime.combine(datetime.min.date() + timedelta(days=1), item.start_time) + shift)
+            if moved.date() != (datetime.min.date() + timedelta(days=1)):
+                continue  # Shifted past midnight.
+            if tz and target.start_at and target.end_at:
+                local_start = timezone.localtime(target.start_at, tz).time()
+                local_end = timezone.localtime(target.end_at, tz).time()
+                if not (local_start <= moved.time() < local_end):
+                    continue
+            rows.append(EventAgendaItem(event=target, start_time=moved.time(), title=item.title,
+                                        description=item.description))
+    EventAgendaItem.objects.bulk_create(rows)
+
+
 # Fields a duplicate starts with. Dates, slug, status and counts are never copied.
 DUPLICATE_FIELDS = (
     'description', 'venue', 'location_text', 'location', 'cover_image', 'visibility', 'capacity',
@@ -266,6 +336,7 @@ def duplicate_event(*, actor, event_id):
         EventInterest(event=copy, interest_id=interest_id)
         for interest_id in EventInterest.objects.filter(event=event).values_list('interest_id', flat=True)
     )
+    copy_agenda(source=event, targets=[copy])  # Kept as is: the host picks the new date and time.
     return copy
 
 
@@ -352,6 +423,7 @@ def publish_extra_dates(*, actor, source, rows, tz) -> list:
     EventInterest.objects.bulk_create(
         EventInterest(event=copy, interest_id=pk) for copy in copies for pk in interest_ids
     )
+    copy_agenda(source=source, targets=copies, tz=tz)
     published = [publish_event(actor=actor, event_id=copy.pk, notify_followers=False) for copy in copies]
     for copy in published:
         if copy.embedding is None:
