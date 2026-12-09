@@ -191,7 +191,9 @@ class RecentlyEndedTests(ReviewTestCase):
         events = list_past_events_with_ratings(timezone.now())
         self.assertEqual([event.title for event in events], ['Robotics Night', 'Okay Night'])
         self.assertEqual(events[0].review_count, 2)
-        self.assertContains(self.client.get('/'), 'Recently ended')
+        home = self.client.get('/')
+        self.assertContains(home, 'Recently ended')
+        self.assertContains(home, 'Rated 3.0 out of 5 from 1 review"')  # shown even with one review
 
     def test_organization_page_shows_ratings_on_past_events(self):
         from apps.organizations.models import Organization

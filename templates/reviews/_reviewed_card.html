@@ -10,8 +10,9 @@
     <p class="event-meta"><i data-lucide="map-pin" aria-hidden="true"></i><span>{% if event.venue %}{{ event.venue.name }}{% else %}{{ event.location_text }}{% endif %}</span></p>
     <div class="tags">{% for interest in event.interests.all|slice:":2" %}<span class="tag tone-{{ interest.slug|category_tone }}">{{ interest.name }}</span>{% endfor %}</div>
     <div class="compact-footer">
-      {% if event.review_count %}{% include 'reviews/_rating_badge.html' %}<a class="rsvp outline" href="{% url 'event_detail' event.slug %}#reviews">Read reviews</a>
-      {% else %}<span class="rating-badge muted">No reviews yet</span><a class="rsvp outline" href="{% url 'event_detail' event.slug %}">View event</a>{% endif %}
+      {% comment %}The carousel is sorted by average, so the card always shows it; the count says how much to trust it.{% endcomment %}
+      <span class="rating-badge" aria-label="Rated {{ event.review_average|floatformat:1 }} out of 5 from {{ event.review_count }} review{{ event.review_count|pluralize }}"><span aria-hidden="true">★</span> {{ event.review_average|floatformat:1 }} <small>({{ event.review_count }})</small></span>
+      <a class="rsvp outline" href="{% url 'event_detail' event.slug %}#reviews">Read reviews</a>
     </div>
   </div>
 </article>
