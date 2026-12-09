@@ -175,25 +175,21 @@ class RecentlyEndedTests(ReviewTestCase):
         for rating in ratings:
             EventReview.objects.create(event=event, user=self.make_user(f'r{EventReview.objects.count()}'), rating=rating)
 
-    def test_home_shows_recent_events_with_enough_reviews_best_first(self):
+    def test_home_lists_past_events_newest_first_with_their_ratings(self):
         from django.utils import timezone
 
-        from apps.reviews.selectors import list_recently_reviewed_events
+        from apps.reviews.selectors import list_past_events_with_ratings
 
-        good = self.event
-        okay = self.make_event('Okay Night', hours_away=-30)
-        few = self.make_event('Few Reviews', hours_away=-30)
-        old = self.make_event('Long Ago', hours_away=-24 * 20)
-        upcoming = self.make_event('Future Night', hours_away=24)
-        self.rate(good, 5, 5, 4)
-        self.rate(okay, 3, 3, 4)
-        self.rate(few, 5, 5)
-        self.rate(old, 5, 5, 5)
-        self.rate(upcoming, 5, 5, 5)  # can't happen through the app, but must not list
-        events = list_recently_reviewed_events(timezone.now())
-        self.assertEqual([event.title for event in events], ['Robotics Night', 'Okay Night'])
-        self.assertEqual(events[0].review_count, 3)
-        self.assertContains(self.client.get('/'), 'Recently ended')
+        older = self.make_event('Older Night', hours_away=-24 * 20)
+        self.make_event('Future Night', hours_away=24)
+        self.make_event('Called Off', hours_away=-30, status=Event.Status.CANCELLED)
+        self.rate(older, 5, 4, 4)
+        events = list_past_events_with_ratings(timezone.now())
+        self.assertEqual([event.title for event in events], ['Robotics Night', 'Older Night'])
+        self.assertEqual((events[0].review_count, events[1].review_count), (0, 3))
+        home = self.client.get('/')
+        self.assertContains(home, 'Past events')
+        self.assertContains(home, 'No reviews yet')
 
     def test_organization_page_shows_ratings_on_past_events(self):
         from apps.organizations.models import Organization

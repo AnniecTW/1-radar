@@ -10,8 +10,8 @@
     <p class="event-meta"><i data-lucide="map-pin" aria-hidden="true"></i><span>{% if event.venue %}{{ event.venue.name }}{% else %}{{ event.location_text }}{% endif %}</span></p>
     <div class="tags">{% for interest in event.interests.all|slice:":2" %}<span class="tag tone-{{ interest.slug|category_tone }}">{{ interest.name }}</span>{% endfor %}</div>
     <div class="compact-footer">
-      {% include 'reviews/_rating_badge.html' %}
-      <a class="rsvp outline" href="{% url 'event_detail' event.slug %}#reviews">Read reviews</a>
+      {% if event.review_count %}{% include 'reviews/_rating_badge.html' %}<a class="rsvp outline" href="{% url 'event_detail' event.slug %}#reviews">Read reviews</a>
+      {% else %}<span class="rating-badge muted">No reviews yet</span><a class="rsvp outline" href="{% url 'event_detail' event.slug %}">View event</a>{% endif %}
     </div>
   </div>
 </article>
