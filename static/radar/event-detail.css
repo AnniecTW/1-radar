@@ -129,3 +129,4 @@
 .review-badge.interested{background:#e8edf5;color:#102a4c}
 .went-check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;font-weight:600;color:#18293d;cursor:pointer}
 .went-check input{width:18px;height:18px;margin:0;accent-color:#c2410c}
+.hero-buttons .engage-btn svg{width:16px;height:16px}

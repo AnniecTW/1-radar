@@ -1,6 +1,6 @@
 {% extends 'accounts/app_base.html' %}{% load static engagement_tags rsvp_tags %}
 {% block title %}{{ event.title }} · Radar{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}?v=6">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}?v=7">{% endblock %}
 {% block content %}
 <main class="event-detail">
   <nav class="event-breadcrumb"><a href="{% url 'dashboard' %}">Discover</a><span>›</span><a href="{% url 'explore_map' %}">Explore Map</a><span>›</span><span>{{ event.title }}</span></nav>
@@ -11,7 +11,7 @@
   <article class="detail-main">
     <section class="detail-hero">
       {% if event.cover_image %}<img src="{{ event.cover_image }}" alt="">{% else %}<div class="detail-hero-fallback"><span>RADAR · CAMPUS EVENTS</span><b>{{ event.title }}</b></div>{% endif %}
-      <div class="hero-actions">{% if event.visibility == 'campus_only' %}<span class="campus-label">Campus only</span>{% endif %}<div class="hero-buttons">{% if event.status == 'published' %}{% like_button event 'on-photo' %}{% save_button event 'on-photo' %}{% endif %}</div></div>
+      <div class="hero-actions">{% if event.visibility == 'campus_only' %}<span class="campus-label">Campus only</span>{% endif %}<div class="hero-buttons">{% if event.status == 'published' %}{% like_button event 'on-photo' %}{% save_button event 'on-photo' %}<button type="button" class="engage-btn on-photo" data-share-link><i data-lucide="share-2" aria-hidden="true"></i><span>Share</span></button>{% endif %}</div></div>
     </section>
 
     <h1>{{ event.title }}</h1>
@@ -29,15 +29,12 @@
     </section>
     <div class="detail-tags">{% for interest in event.interests.all %}<span>{{ interest.name }}</span>{% endfor %}</div>
 
-    {% if event.status == 'published' %}
+    {% if event.status == 'published' and event.end_at > now %}
     <section class="detail-actions" aria-label="Event actions">
-      {% if event.end_at > now %}
       {% if event.is_free %}{% rsvp_button event %}{% elif event.external_url %}<a class="detail-primary" href="{% url 'event_tickets' event.pk %}" target="_blank" rel="noopener">Get tickets ↗</a>{% else %}<p class="actions-note">Contact the host for tickets.</p>{% endif %}
       <a class="action-button" href="{% url 'event_calendar' event.slug %}" download><i data-lucide="calendar-plus" aria-hidden="true"></i>Add to calendar</a>
-      {% endif %}
-      <button type="button" class="action-button" data-share-link><i data-lucide="share-2" aria-hidden="true"></i><span>Share</span></button>
     </section>
-    {% if event.end_at > now %}<p class="calendar-note">Add to calendar downloads an .ics file for Apple Calendar, Google Calendar or Outlook.</p>{% endif %}
+    <p class="calendar-note">Add to calendar downloads an .ics file for Apple Calendar, Google Calendar or Outlook.</p>
     {% endif %}
 
     <section class="detail-section"><h2>About this event</h2><div>{{ event.description|linebreaks }}</div></section>
