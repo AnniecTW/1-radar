@@ -1,6 +1,6 @@
 {% extends 'accounts/app_base.html' %}{% load static engagement_tags rsvp_tags %}
 {% block title %}{{ event.title }} · Radar{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}?v=4">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}?v=5">{% endblock %}
 {% block content %}
 <main class="event-detail">
   <nav class="event-breadcrumb"><a href="{% url 'dashboard' %}">Discover</a><span>›</span><a href="{% url 'explore_map' %}">Explore Map</a><span>›</span><span>{{ event.title }}</span></nav>
@@ -22,7 +22,9 @@
 
     <section class="detail-facts">
       <div><span class="fact-icon"><i data-lucide="calendar-days" aria-hidden="true"></i></span><p><b>{{ event.start_at|date:'D, M j, Y' }}</b><br>{{ event.start_at|date:'g:i A' }} – {{ event.end_at|date:'g:i A' }}</p></div>
+      <span class="fact-divider" aria-hidden="true"></span>
       <div><span class="fact-icon"><i data-lucide="map-pin" aria-hidden="true"></i></span><p><b>{{ event.venue.name|default:event.location_text }}</b><br>{% if event.venue.address %}{{ event.venue.address }}{% else %}{{ event.location_text }}{% endif %}</p></div>
+      <span class="fact-divider" aria-hidden="true"></span>
       <div><span class="fact-icon"><i data-lucide="users" aria-hidden="true"></i></span><p><b>{% if event.rsvp_required %}{{ going_count }} going{% else %}{{ interested_count }} interested{% endif %}</b><br>{% if not event.is_free %}{{ event.price_text }}{% elif event.rsvp_required %}Free event{% else %}Drop-in event{% endif %}</p></div>
     </section>
     <div class="detail-tags">{% for interest in event.interests.all %}<span>{{ interest.name }}</span>{% endfor %}</div>
@@ -49,9 +51,15 @@
     {% endif %}{% endwith %}
     {% if event.location %}<section class="detail-section location-section"><h2>Location</h2><p><b>{{ event.venue.name|default:event.location_text }}</b><br>{{ event.venue.address|default:event.location_text }}</p><a href="https://www.google.com/maps/search/?api=1&query={{ event.location.y }},{{ event.location.x }}" target="_blank" rel="noopener">Get directions ↗</a></section>{% endif %}
 
-    {% if review.state != 'closed' and review.state != 'not_yet' or review_summary.count %}
+    {% if review.state != 'closed' or review_summary.count %}
     <section class="detail-section reviews-section" id="reviews" aria-labelledby="reviews-heading">
       <h2 id="reviews-heading">Reviews <span class="reviews-count">({{ review_summary.count }})</span></h2>
+      {% if not reviews %}
+      <div class="review-placeholder">
+        <span class="placeholder-icon"><i data-lucide="message-square-text" aria-hidden="true"></i></span>
+        <div><b>No reviews yet</b><p>{% if review.state == 'not_yet' %}{% if event.start_at > now %}This event hasn't started yet.{% else %}This event is happening now.{% endif %} Once it ends, people who went are welcome to leave a rating and a comment here.{% else %}People who went are welcome to leave a rating and a comment here.{% endif %}</p></div>
+      </div>
+      {% endif %}
       {% if review_summary.count %}
       <div class="review-summary">
         <div class="review-score">
@@ -92,6 +100,7 @@
         <p class="review-gate">Attendees can rate this event after it ends.{% if can_edit %} You'll also see the reviews in <a href="{% url 'event_analytics' event.pk %}">analytics</a>.{% endif %}</p>
       {% endif %}
 
+      {% if reviews %}
       <ol class="review-list">
         {% for item in reviews %}
         <li>
@@ -102,10 +111,9 @@
             {% if item.comment %}<p class="review-text">{{ item.comment }}</p>{% endif %}
           </div>
         </li>
-        {% empty %}
-        <li class="review-empty">No reviews yet.</li>
         {% endfor %}
       </ol>
+      {% endif %}
     </section>
     {% endif %}
 

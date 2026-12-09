@@ -134,9 +134,15 @@ class ReviewDisplayTests(ReviewTestCase):
         self.assertContains(response, 'Comment 0')
         self.assertContains(response, 'How was it?')
 
-    def test_upcoming_events_without_reviews_hide_the_section(self):
+    def test_upcoming_events_show_a_placeholder(self):
         self.make_event('Future Night', hours_away=24)
-        self.assertNotContains(self.client.get('/events/future-night/'), 'id="reviews"')
+        response = self.client.get('/events/future-night/')
+        self.assertContains(response, "This event hasn't started yet.")
+        self.assertNotContains(response, 'How was it?')
+
+    def test_cancelled_events_without_reviews_hide_the_section(self):
+        self.make_event('Called Off', hours_away=24, status=Event.Status.CANCELLED)
+        self.assertNotContains(self.client.get('/events/called-off/'), 'id="reviews"')
 
     def test_host_analytics_lists_comments(self):
         self.add_reviews(5)
