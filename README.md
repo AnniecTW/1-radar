@@ -11,19 +11,20 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-PostGIS%20%2B%20pgvector-102A4C?logo=postgresql&logoColor=white)
 ![AI](https://img.shields.io/badge/AI%20search-Cloudflare%20Workers%20AI-C65024?logo=cloudflare&logoColor=white)
 
-[P2-A3 Guide](#p2-a3-submission-guide) | [About](#about-radar) | [Features](#main-features) | [Why Radar](#why-radar) | [Install](#installation) | [Environment](#configure-environment-variables) | [Database](#set-up-the-database) | [Run](#run-the-application) | [AI Search](#use-the-ai-functionality)
+[P2-A4 Guide](#where-to-find-each-part-p2-a4) | [About](#about-radar) | [Features](#main-features) | [Why Radar](#why-radar) | [Install](#installation) | [Environment](#configure-environment-variables) | [Database](#set-up-the-database) | [Run](#run-the-application) | [AI](#use-the-ai-functionality) | [Deployment](#deployment)
 
 </div>
 
-## P2-A3 Submission Guide
+## Where to find each part (P2-A4)
 
-| Requirement                         | Where to find it                                                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 1. Updated Product Scope            | [PRODUCT_SCOPE.md](PRODUCT_SCOPE.md)                                                                                                 |
-| 2. Functional Django Foundation     | Django project in [radar/](radar/), apps and models in [apps/](apps/), templates in [templates/](templates/). Try the workflow below |
-| 3. Initial AI Implementation        | [README_AI.md](README_AI.md) for the plan and test results, and [Use the AI functionality](#use-the-ai-functionality) to try it      |
-| 4. Development Progress and Roadmap | [ROADMAP.md](ROADMAP.md)                                                                                                             |
-| 5. GitHub Submission                | This README: [Install](#installation), [Database](#set-up-the-database), [Run](#run-the-application)                                 |
+| Part | Where |
+| --- | --- |
+| 1. Product scope and user experience | [About Radar](#about-radar), [Main features](#main-features), [Why Radar](#why-radar) and [PRODUCT_SCOPE.md](PRODUCT_SCOPE.md) |
+| 2. Django application | [radar/](radar/), [apps/](apps/) and [templates/](templates/). Try the workflow below |
+| 3. AI integration | [README_AI.md](README_AI.md), and [Use the AI functionality](#use-the-ai-functionality) to try it |
+| 4. Evaluation, testing and improvement | [EVALUATION.md](EVALUATION.md) |
+| 5. Deployment, cost and production readiness | [DEPLOYMENT.md](DEPLOYMENT.md) |
+| 6. Documentation and reproducibility | This README: [Install](#installation), [Database](#set-up-the-database), [Run](#run-the-application). Progress by team member is in [ROADMAP.md](ROADMAP.md) |
 
 **Database-backed workflow to try:** sign in as `alex.chen@demo.example.edu` → **Create Event** → fill in the form and select **Publish** → the event appears on the home page. Then sign in as `profile-demo-host@demo.example.edu`, open the event and **RSVP**. The RSVP shows up on that user's Profile and in Alex's **My Dashboard → Analytics**.
 
@@ -60,9 +61,10 @@
 
 **For hosts**
 
-- Create Event: a manual form with draft and publish, map pin, cover image, and RSVP, drop-in or paid options
+- Create Event: a manual form with draft and publish, map pin, cover image, an optional schedule (agenda), and RSVP, drop-in or paid options
 - **Snap a flyer (AI):** upload a photo of a flyer and the Create Event form fills itself in, with uncertain fields highlighted for review
 - My Dashboard: upcoming events, drafts, past events and check-in assignments, plus edit, publish and cancel
+- Check-in mode: hosts and check-in staff scan attendees' QR tickets with a phone camera, or check them in by hand, with a live count
 - Event analytics: views, likes, saves, RSVPs, attendance rate, a funnel, charts, traffic sources and audience breakdown, plus attendee CSV export
 - Organization profiles with Owner, Admin and Check-in Staff roles, and a verified badge that Radar admins approve
 
@@ -92,7 +94,7 @@ Students can already find events on Instagram, in group chats, on campus calenda
 
 ## Built with
 
-Django 6.1 and Python 3.13 · PostgreSQL with PostGIS and pgvector (hosted on Supabase) · Supabase Storage for images · Cloudflare Workers AI for search embeddings · MapTiler and Leaflet for maps
+Django 6.1 and Python 3.13 · PostgreSQL with PostGIS and pgvector (hosted on Supabase) · Supabase Storage for images · Cloudflare Workers AI for embeddings and flyer reading · Azure AI Content Safety for moderation · Azure App Service for hosting · MapTiler and Leaflet for maps
 
 ## Installation
 
@@ -143,7 +145,9 @@ python -c "from django.core.management.utils import get_random_secret_key; print
 | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `DJANGO_SECRET_KEY`                                                                                                              | Django security                                           | Yes                                                                                                   |
 | `DATABASE_URL`                                                                                                                   | PostgreSQL connection string                              | Yes                                                                                                   |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`                                                                                  | AI search                                                 | For AI search; otherwise search falls back to keywords                                                |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | AI search and Snap a flyer | For AI; otherwise search falls back to keywords and flyers open an empty form |
+| `CONTENT_SAFETY_ENDPOINT`, `CONTENT_SAFETY_KEY` | Content moderation (Azure AI Content Safety, free F0 tier) | Optional; without both, moderation is skipped |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Sign in with Google | Optional; without them, only email sign-in is offered |
 | `MAPTILER_API_KEY`                                                                                                               | Explore Map tiles ([free key](https://www.maptiler.com/)) | For the map; otherwise it shows "Map unavailable"                                                     |
 | `SUPABASE_S3_ENDPOINT`, `SUPABASE_S3_REGION`, `SUPABASE_S3_ACCESS_KEY_ID`, `SUPABASE_S3_SECRET_ACCESS_KEY`, `SUPABASE_S3_BUCKET` | Shared image uploads                                      | Optional; without all five, uploads stay in `media/` on your computer and other people can't see them |
 | `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`                                                                                         | Sending real emails                                       | Optional; otherwise emails print in the terminal running the server                                   |
@@ -203,7 +207,7 @@ To open the admin site at `/admin/`, create an account with `python manage.py cr
 
 ## Use the AI functionality
 
-Radar's AI feature is **AI search**, which finds events by meaning instead of exact words. For example, "somewhere to meet people and unwind" can find a social event even if those words aren't in its description.
+Radar uses AI in four places: **AI search**, **Recommended for you**, **Snap a flyer** and content moderation. This section starts with AI search, which finds events by meaning instead of exact words. For example, "somewhere to meet people and unwind" can find a social event even if those words aren't in its description.
 
 **How it works:** Radar turns each event's title, description, categories, location and price into a 384-dimension embedding with Cloudflare Workers AI (`@cf/baai/bge-small-en-v1.5`), and stores it in PostgreSQL with pgvector. A search embeds your query the same way, then ranks events by cosine similarity and leaves out weak matches (below `0.58` by default).
 
