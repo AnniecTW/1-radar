@@ -175,21 +175,23 @@ class RecentlyEndedTests(ReviewTestCase):
         for rating in ratings:
             EventReview.objects.create(event=event, user=self.make_user(f'r{EventReview.objects.count()}'), rating=rating)
 
-    def test_home_lists_past_events_newest_first_with_their_ratings(self):
+    def test_home_lists_recent_reviewed_events_best_rated_first(self):
         from django.utils import timezone
 
         from apps.reviews.selectors import list_past_events_with_ratings
 
-        older = self.make_event('Older Night', hours_away=-24 * 20)
-        self.make_event('Future Night', hours_away=24)
-        self.make_event('Called Off', hours_away=-30, status=Event.Status.CANCELLED)
-        self.rate(older, 5, 4, 4)
+        okay = self.make_event('Okay Night', hours_away=-30)
+        self.make_event('No Reviews', hours_away=-30)
+        old = self.make_event('Long Ago', hours_away=-24 * 20)
+        cancelled = self.make_event('Called Off', hours_away=-30, status=Event.Status.CANCELLED)
+        self.rate(self.event, 5, 4)
+        self.rate(okay, 3)
+        self.rate(old, 5, 5, 5)
+        self.rate(cancelled, 5)
         events = list_past_events_with_ratings(timezone.now())
-        self.assertEqual([event.title for event in events], ['Robotics Night', 'Older Night'])
-        self.assertEqual((events[0].review_count, events[1].review_count), (0, 3))
-        home = self.client.get('/')
-        self.assertContains(home, 'Past events')
-        self.assertContains(home, 'No reviews yet')
+        self.assertEqual([event.title for event in events], ['Robotics Night', 'Okay Night'])
+        self.assertEqual(events[0].review_count, 2)
+        self.assertContains(self.client.get('/'), 'Recently ended')
 
     def test_organization_page_shows_ratings_on_past_events(self):
         from apps.organizations.models import Organization

@@ -119,16 +119,23 @@ def get_review_analytics(event: Event) -> dict:
     }
 
 
+PAST_EVENTS_DAYS = 14
 PAST_EVENTS_LIMIT = 20
 
 
-def list_past_events_with_ratings(now: datetime, limit: int = PAST_EVENTS_LIMIT) -> list[Event]:
-    """Home page "Past events": discoverable events that have ended, most recent first, each with
-    `review_count` and `review_average` so the card can show the rating (or "No reviews yet")."""
+def list_past_events_with_ratings(now: datetime, days: int = PAST_EVENTS_DAYS,
+                                  limit: int = PAST_EVENTS_LIMIT) -> list[Event]:
+    """Home page "Recently ended": discoverable events that ended in the last `days` days and have at least
+    one review, highest average first (then more reviews, then most recent). Each has `review_count` and
+    `review_average`."""
+    from datetime import timedelta
+
     from apps.events.selectors import filter_discoverable_events
 
-    events = (filter_discoverable_events(Event.objects.filter(end_at__lte=now, deleted_at__isnull=True))
+    events = (filter_discoverable_events(Event.objects.filter(
+                  end_at__lte=now, end_at__gte=now - timedelta(days=days), deleted_at__isnull=True))
               .select_related('venue')
               .annotate(review_count=Count('reviews'), review_average=Avg('reviews__rating'))
-              .order_by('-end_at'))
+              .filter(review_count__gte=1)
+              .order_by('-review_average', '-review_count', '-end_at'))
     return list(events[:limit])
