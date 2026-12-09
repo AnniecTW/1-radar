@@ -55,7 +55,25 @@ class SnapAFlyerTests(HostTestCase):
             return self.client.post(reverse('upload_flyer'), {'flyer': file or flyer_file()})
 
     def test_create_event_page_offers_snap_a_flyer(self):
-        self.assertContains(self.client.get(reverse('create_event')), reverse('upload_flyer'))
+        page = self.client.get(reverse('create_event'))
+        self.assertContains(page, reverse('upload_flyer'))
+        self.assertContains(page, 'data-flyer-dialog')  # the upload form opens in a pop-up on this page
+        self.assertContains(page, 'Flyer reads left today: <span data-flyer-left>10</span> of 10')
+
+    def test_the_pop_up_gets_a_redirect_back_as_json(self):
+        with mock.patch(CALL_MODEL, return_value=self.answer):
+            response = self.client.post(reverse('upload_flyer'), {'flyer': flyer_file()},
+                                        HTTP_ACCEPT='application/json')
+        flyer = FlyerUpload.objects.get()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'redirect': f"{reverse('create_event')}?flyer={flyer.pk}"})
+
+    def test_the_pop_up_gets_errors_back_as_json(self):
+        fake = SimpleUploadedFile('notes.txt', b'hello', content_type='text/plain')
+        response = self.client.post(reverse('upload_flyer'), {'flyer': fake}, HTTP_ACCEPT='application/json')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['error'], 'Upload a JPG, PNG or WebP photo of the flyer.')
+        self.assertEqual(response.json()['uploads_left'], 10)
 
     def test_hosting_needs_a_campus_email(self):
         self.host.is_campus_verified = False

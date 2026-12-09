@@ -1,7 +1,7 @@
 {% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}{% if event %}Edit {{ event.title|default:"draft" }}{% else %}Create Event{% endif %}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=6">
+<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=7">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
 {% endblock %}
@@ -31,8 +31,19 @@
 {% elif not event and not flyer %}
 <section class="snap-card">
   <div><b>Have a flyer already?</b><p>Snap a photo and Radar fills in this form for you.</p></div>
-  <a class="host-button" href="{% url 'upload_flyer' %}"><i data-lucide="camera" aria-hidden="true"></i> Snap a flyer</a>
+  <a class="host-button" href="{% url 'upload_flyer' %}" data-flyer-open><i data-lucide="camera" aria-hidden="true"></i> Snap a flyer</a>
 </section>
+<dialog class="flyer-dialog" id="flyer-dialog" aria-labelledby="flyer-dialog-title" data-flyer-dialog>
+  <div class="flyer-dialog-body">
+    <div class="flyer-dialog-head">
+      <h2 id="flyer-dialog-title">Snap a flyer</h2>
+      <button class="flyer-dialog-x" type="button" aria-label="Close" data-flyer-close><i data-lucide="x" aria-hidden="true"></i></button>
+    </div>
+    <p class="flyer-dialog-lede">Upload a photo of your flyer and Radar fills in the event form. You check every field before anything is published.</p>
+    {% include 'flyers/_upload_form.html' with in_dialog=True error=None %}
+  </div>
+</dialog>
+<script src="{% static 'radar/flyer-upload.js' %}?v=2" defer></script>
 {% endif %}
 
 <form class="event-form" method="post" enctype="multipart/form-data" action="{% if event %}{% url 'edit_event' event.pk %}{% else %}{% url 'create_event' %}{% endif %}" novalidate>

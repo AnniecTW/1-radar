@@ -46,10 +46,21 @@ def uploads_left_today(user):
     return max(0, daily_limit() - used)
 
 
+def max_bytes():
+    return getattr(settings, 'FLYER_MAX_BYTES', 10 * 1024 * 1024)
+
+
+def upload_form_context(user):
+    """What the Snap-a-Flyer upload form shows: reads left today and the size limit."""
+    limit = max_bytes()
+    return {'uploads_left': uploads_left_today(user), 'daily_limit': daily_limit(),
+            'flyer_max_bytes': limit, 'flyer_max_mb': limit // (1024 * 1024)}
+
+
 def _check_file(upload):
-    max_bytes = getattr(settings, 'FLYER_MAX_BYTES', 10 * 1024 * 1024)
-    if upload.size > max_bytes:
-        raise FlyerUploadError(f'Choose an image under {max_bytes // (1024 * 1024)} MB.')
+    limit = max_bytes()
+    if upload.size > limit:
+        raise FlyerUploadError(f'Choose an image under {limit // (1024 * 1024)} MB.')
     content_type = (getattr(upload, 'content_type', '') or '').split(';')[0].strip().lower()
     if content_type and content_type not in ALLOWED_CONTENT_TYPES:
         raise FlyerUploadError('Upload a JPG, PNG or WebP photo of the flyer.')

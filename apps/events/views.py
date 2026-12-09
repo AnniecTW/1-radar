@@ -495,6 +495,10 @@ def _event_form_page(request, event):
     context['takedown'] = takedown
     form_kwargs = {'host_choices': choices, 'tz': tz}
     flyer = _review_flyer(request, event)
+    if not event and not flyer:
+        from apps.flyers.services import upload_form_context
+
+        context.update(upload_form_context(user))  # The Snap-a-Flyer pop-up.
 
     # "Also on": extra dates for a new or draft event, published as separate events alongside it.
     offers_extra_dates = not is_published and not takedown

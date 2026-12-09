@@ -1,0 +1,21 @@
+<form class="flyer-upload" method="post" enctype="multipart/form-data" action="{% url 'upload_flyer' %}" data-flyer-form data-max-bytes="{{ flyer_max_bytes }}">
+  {% csrf_token %}
+  <div class="form-alert" role="alert" data-flyer-error{% if not error %} hidden{% endif %}>{{ error }}</div>
+  <label class="flyer-drop" for="flyer-input" data-flyer-drop>
+    <img class="flyer-thumb" alt="" hidden data-flyer-thumb>
+    <span class="flyer-drop-text" data-flyer-text>
+      <i data-lucide="image-up" aria-hidden="true"></i>
+      <b>Drop your flyer here</b>
+      <span>or select to take a photo or choose an image</span>
+      <small>JPG, PNG or WebP, up to {{ flyer_max_mb }} MB. A straight, well-lit photo reads best.</small>
+    </span>
+  </label>
+  <input class="visually-hidden" type="file" id="flyer-input" name="flyer" accept="image/jpeg,image/png,image/webp" required>
+  <p class="field-help">Flyer reads left today: <span data-flyer-left>{{ uploads_left }}</span> of {{ daily_limit }}. Please don't upload flyers with personal phone numbers or other private details.</p>
+  <div class="action-buttons">
+    {% if in_dialog %}<button class="host-button" type="button" data-flyer-close>Cancel</button>
+    {% else %}<a class="host-button" href="{% url 'create_event' %}">Use the form instead</a>{% endif %}
+    <button class="host-button solid" type="submit" data-flyer-submit {% if not uploads_left %}disabled{% endif %}>Read flyer</button>
+  </div>
+  <p class="flyer-status" role="status" aria-live="polite" data-flyer-status></p>
+</form>
