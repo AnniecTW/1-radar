@@ -20,6 +20,11 @@ def is_event_team(user, event: Event) -> bool:
             or EventCheckInStaff.objects.filter(event=event, user=user).exists())
 
 
+def radar_checks_attendance(event: Event) -> bool:
+    """Free RSVP events check people in on Radar. Drop-in and paid events don't, so anyone could have gone."""
+    return event.rsvp_required and event.is_free
+
+
 def attended_event(user, event: Event) -> bool:
     """Checked in, or, for a free drop-in event (no check-in there), marked Interested or Going."""
     if CheckIn.objects.filter(event=event, user=user).exists():
@@ -41,9 +46,14 @@ def get_review_state(user, event: Event, now: datetime) -> dict:
     review = EventReview.objects.filter(event=event, user=user).first()
     if review is not None:
         return {'state': 'reviewed', 'review': review}
-    if not attended_event(user, event):
+    if attended_event(user, event):
+        return {'state': 'can_review', 'confirm_went': False}
+    if radar_checks_attendance(event):
         return {'state': 'not_attended'}
-    return {'state': 'can_review'}
+    # Drop-in and paid events: any campus-verified member can review, after confirming they went.
+    if not user.is_campus_verified:
+        return {'state': 'campus_required'}
+    return {'state': 'can_review', 'confirm_went': True}
 
 
 def get_review_summary(event: Event) -> dict:
@@ -74,9 +84,11 @@ def short_name(user) -> str:
 
 
 def list_reviews(event: Event, limit: int | None = None) -> list[EventReview]:
-    """Newest first, each with `author` (a short name), `initial` and `checked_in`."""
+    """Newest first, each with `author` (a short name), `initial`, `checked_in` and `marked_interested`."""
     reviews = (EventReview.objects.filter(event=event).select_related('user__profile')
-               .annotate(checked_in=Exists(CheckIn.objects.filter(event=event, user=OuterRef('user'))))
+               .annotate(checked_in=Exists(CheckIn.objects.filter(event=event, user=OuterRef('user'))),
+                         marked_interested=Exists(RSVP.objects.filter(
+                             event=event, user=OuterRef('user'), status__in=[RSVP.Status.INTERESTED, RSVP.Status.GOING])))
                .order_by('-created_at'))
     reviews = list(reviews[:limit] if limit else reviews)
     for review in reviews:
@@ -92,14 +104,18 @@ def get_review_analytics(event: Event) -> dict:
     if summary['count']:
         summary['average'] = round(sum(review.rating for review in reviews) / len(reviews), 1)
         summary['stars_filled'] = round(summary['average'])
-    attendees = CheckIn.objects.filter(event=event).count() if event.rsvp_required else RSVP.objects.filter(
-        event=event, status__in=[RSVP.Status.INTERESTED, RSVP.Status.GOING]).count()
+    if not event.is_free:
+        attendees = 0  # Tickets are sold on the host's site, so Radar doesn't know who went.
+    elif event.rsvp_required:
+        attendees = CheckIn.objects.filter(event=event).count()
+    else:
+        attendees = RSVP.objects.filter(event=event, status__in=[RSVP.Status.INTERESTED, RSVP.Status.GOING]).count()
     return {
         'review_summary': summary,
         'reviews': reviews,
         'review_comments': [review for review in reviews if review.comment],
         'review_rate': round(100 * summary['count'] / attendees) if attendees else None,
-        'review_base': 'checked in' if event.rsvp_required else 'marked interested',
+        'review_base': 'went' if not event.is_free else 'checked in' if event.rsvp_required else 'marked interested',
     }
 
 

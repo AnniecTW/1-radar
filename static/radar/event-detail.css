@@ -126,3 +126,6 @@
 .placeholder-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#fdf1d6;color:#b7791f}
 .placeholder-icon svg{width:19px;height:19px}
 .detail-actions .rsvp-text{display:inline-flex;align-items:center}
+.review-badge.interested{background:#e8edf5;color:#102a4c}
+.went-check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;font-weight:600;color:#18293d;cursor:pointer}
+.went-check input{width:18px;height:18px;margin:0;accent-color:#c2410c}

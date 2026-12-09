@@ -1,6 +1,6 @@
 {% extends 'accounts/app_base.html' %}{% load static engagement_tags rsvp_tags %}
 {% block title %}{{ event.title }} · Radar{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}?v=5">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}?v=6">{% endblock %}
 {% block content %}
 <main class="event-detail">
   <nav class="event-breadcrumb"><a href="{% url 'dashboard' %}">Discover</a><span>›</span><a href="{% url 'explore_map' %}">Explore Map</a><span>›</span><span>{{ event.title }}</span></nav>
@@ -78,6 +78,7 @@
           <label class="review-comment">Comment (optional)
             <textarea name="comment" rows="3" maxlength="{{ max_review_length }}" placeholder="What did you like? What could be better?"></textarea>
           </label>
+          {% if review.confirm_went %}<label class="went-check"><input type="checkbox" name="went" value="1" required> I went to this event</label>{% endif %}
           <p class="review-note">Shown on this page with your first name and last initial. The host sees it in their analytics.</p>
           <div class="review-actions"><button type="submit">Post review</button></div>
         </form>
@@ -95,7 +96,9 @@
       {% elif review.state == 'guest' %}
         <p class="review-gate"><a href="{% url 'login' %}?next={{ request.path|urlencode }}%23reviews">Sign in</a> to review this event if you went.</p>
       {% elif review.state == 'not_attended' %}
-        <p class="review-gate">Only people who {% if event.rsvp_required %}checked in{% else %}marked themselves interested{% endif %} can review this event.</p>
+        <p class="review-gate">Only people who checked in can review this event.</p>
+      {% elif review.state == 'campus_required' %}
+        <p class="review-gate">Verify your campus email to review this event.</p>
       {% elif review.state == 'host' %}
         <p class="review-gate">Attendees can rate this event after it ends.{% if can_edit %} You'll also see the reviews in <a href="{% url 'event_analytics' event.pk %}">analytics</a>.{% endif %}</p>
       {% endif %}
@@ -106,7 +109,7 @@
         <li>
           <span class="review-avatar" aria-hidden="true">{{ item.initial }}</span>
           <div>
-            <p class="review-meta"><b>{{ item.author }}</b>{% if item.checked_in %}<span class="review-badge">Checked in</span>{% endif %}<span class="review-time">{{ item.created_at|timesince }} ago</span></p>
+            <p class="review-meta"><b>{{ item.author }}</b>{% if item.checked_in %}<span class="review-badge">Checked in</span>{% elif item.marked_interested %}<span class="review-badge interested">Marked interested</span>{% endif %}<span class="review-time">{{ item.created_at|timesince }} ago</span></p>
             <span class="stars small" aria-label="{{ item.rating }} out of 5 stars">{% include 'reviews/_stars.html' with filled=item.rating %}</span>
             {% if item.comment %}<p class="review-text">{{ item.comment }}</p>{% endif %}
           </div>

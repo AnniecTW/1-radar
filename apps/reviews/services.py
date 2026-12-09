@@ -11,11 +11,14 @@ from .selectors import get_review_state
 CAN_WRITE = ('can_review', 'reviewed')
 
 
-def save_review(*, user, event: Event, rating, comment: str, now: datetime) -> EventReview:
+def save_review(*, user, event: Event, rating, comment: str, now: datetime, went: bool = False) -> EventReview:
     """Create or edit this person's review. Raises PermissionDenied if they can't review the event, and
     ValidationError for a bad rating, a long comment or text that content moderation blocks."""
-    if get_review_state(user, event, now)['state'] not in CAN_WRITE:
+    state = get_review_state(user, event, now)
+    if state['state'] not in CAN_WRITE:
         raise PermissionDenied('Only people who went can review this event, after it ends.')
+    if state.get('confirm_went') and not went:
+        raise ValidationError('Tick "I went to this event" to post a review.')
     try:
         rating = int(rating)
     except (TypeError, ValueError):

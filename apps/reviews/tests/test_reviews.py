@@ -48,6 +48,25 @@ class WhoCanReviewTests(ReviewTestCase):
         self.post(event, rating='3')
         self.assertEqual(EventReview.objects.filter(event=event).count(), 1)
 
+    def test_drop_in_and_paid_events_accept_campus_members_who_say_they_went(self):
+        drop_in = self.make_event('Open Mic', hours_away=-5, rsvp_required=False)
+        paid = self.make_event('Gala', hours_away=-5, is_free=False, price_text='$15')
+        for event in (drop_in, paid):
+            self.post(event, rating='4')  # without ticking "I went"
+            self.assertFalse(EventReview.objects.filter(event=event).exists())
+            self.post(event, rating='4', went='1')
+            self.assertEqual(EventReview.objects.filter(event=event).count(), 1)
+
+    def test_drop_in_events_need_a_campus_email_unless_you_marked_interested(self):
+        drop_in = self.make_event('Open Mic', hours_away=-5, rsvp_required=False)
+        self.fan.is_campus_verified = False
+        self.fan.save(update_fields=['is_campus_verified'])
+        self.post(drop_in, rating='4', went='1')
+        self.assertFalse(EventReview.objects.exists())
+        RSVP.objects.create(event=drop_in, user=self.fan, status=RSVP.Status.INTERESTED)
+        self.post(drop_in, rating='4')  # marked interested: no confirmation needed
+        self.assertEqual(EventReview.objects.count(), 1)
+
     def test_no_reviews_before_the_event_ends(self):
         upcoming = self.make_event('Future Night', hours_away=24)
         self.check_in(self.fan, upcoming)

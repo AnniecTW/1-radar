@@ -108,7 +108,7 @@
       </ol>
     {% else %}<p class="section-note">No written comments yet, only star ratings.</p>{% endif %}
   {% elif ended %}
-    <p class="section-note">No reviews yet. People who {{ review_base }} can rate the event from its page.</p>
+    <p class="section-note">No reviews yet. {% if review_base == 'went' %}Campus members who went{% else %}People who {{ review_base }}{% endif %} can rate the event from its page.</p>
   {% else %}
     <p class="section-note">Attendees can rate the event and leave a comment once it ends. The results show up here.</p>
   {% endif %}

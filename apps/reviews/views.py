@@ -28,7 +28,8 @@ def review_event(request, event_id):
         return redirect(back)
     try:
         save_review(user=request.user, event=event, rating=request.POST.get('rating'),
-                    comment=request.POST.get('comment', ''), now=timezone.now())
+                    comment=request.POST.get('comment', ''), now=timezone.now(),
+                    went=request.POST.get('went') == '1')
     except PermissionDenied as error:
         messages.error(request, str(error))
     except ValidationError as error:
