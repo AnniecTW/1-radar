@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'apps.notifications',
     'apps.ai',
     'apps.planner',
+    'apps.reviews',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'

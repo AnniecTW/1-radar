@@ -48,6 +48,7 @@ urlpatterns = [
     path('', include('apps.attendance.urls')),
     path('', include('apps.search.urls')),
     path('', include('apps.engagement.urls')),
+    path('', include('apps.reviews.urls')),
     path('my-week/', include('apps.planner.urls')),
     path('notifications/', include('apps.notifications.urls')),
     path('organizations/', include('apps.organizations.urls')),
