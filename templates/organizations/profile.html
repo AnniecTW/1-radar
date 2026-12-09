@@ -71,7 +71,7 @@
   <section>
     <div class="heading-row"><h2>Past events</h2></div>
     {% for event in past_events %}
-      <a class="org-row" href="{% url 'event_detail' event.slug %}"><span class="org-row-info"><b>{{ event.title }}</b><small>{{ event.start_at|date:"M j, Y" }}</small></span></a>
+      <a class="org-row" href="{% url 'event_detail' event.slug %}"><span class="org-row-info"><b>{{ event.title }}</b><small>{{ event.start_at|date:"M j, Y" }}</small></span>{% include 'reviews/_rating_badge.html' %}</a>
     {% empty %}<p class="empty">No past events.</p>{% endfor %}
   </section>
 </main>
