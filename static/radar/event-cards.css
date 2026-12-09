@@ -123,3 +123,6 @@
 /* Compact cards: the photo fills the left column without setting its height, so every card in a row is sized by its text and they all match. */
 :is(.home,.explore-page) .compact-card{min-width:0}
 :is(.home,.explore-page) .compact-image>a{position:absolute;inset:0}
+/* "Recently ended" cards: an Ended label on the photo and the rating in the footer. */
+:is(.home,.explore-page) .ended-badge{position:absolute;left:6px;bottom:6px;padding:3px 8px;border-radius:10px;background:rgba(16,42,76,.85);color:#fff;font-size:10.5px;font-weight:700}
+:is(.home,.explore-page) .reviewed-card .rating-badge{padding:2px 7px;font-size:11.5px}

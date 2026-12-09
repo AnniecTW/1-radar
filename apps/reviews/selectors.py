@@ -101,3 +101,24 @@ def get_review_analytics(event: Event) -> dict:
         'review_rate': round(100 * summary['count'] / attendees) if attendees else None,
         'review_base': 'checked in' if event.rsvp_required else 'marked interested',
     }
+
+
+RECENTLY_ENDED_DAYS = 14
+RECENTLY_ENDED_LIMIT = 10
+
+
+def list_recently_reviewed_events(now: datetime, days: int = RECENTLY_ENDED_DAYS,
+                                  limit: int = RECENTLY_ENDED_LIMIT) -> list[Event]:
+    """Home page "Recently ended": discoverable events that ended in the last `days` days with enough reviews
+    to show an average, best rated first. Each has `review_count` and `review_average`."""
+    from datetime import timedelta
+
+    from apps.events.selectors import filter_discoverable_events
+
+    events = (filter_discoverable_events(Event.objects.filter(
+                  end_at__lte=now, end_at__gte=now - timedelta(days=days), deleted_at__isnull=True))
+              .select_related('venue')
+              .annotate(review_count=Count('reviews'), review_average=Avg('reviews__rating'))
+              .filter(review_count__gte=MIN_REVIEWS_FOR_AVERAGE)
+              .order_by('-review_average', '-review_count', '-end_at'))
+    return list(events[:limit])

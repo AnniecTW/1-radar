@@ -149,3 +149,39 @@ class ReviewDisplayTests(ReviewTestCase):
         self.client.force_login(self.host)
         response = self.client.get(reverse('event_analytics', args=[self.event.pk]))
         self.assertContains(response, 'Comment 0')
+
+
+class RecentlyEndedTests(ReviewTestCase):
+    def rate(self, event, *ratings):
+        for rating in ratings:
+            EventReview.objects.create(event=event, user=self.make_user(f'r{EventReview.objects.count()}'), rating=rating)
+
+    def test_home_shows_recent_events_with_enough_reviews_best_first(self):
+        from django.utils import timezone
+
+        from apps.reviews.selectors import list_recently_reviewed_events
+
+        good = self.event
+        okay = self.make_event('Okay Night', hours_away=-30)
+        few = self.make_event('Few Reviews', hours_away=-30)
+        old = self.make_event('Long Ago', hours_away=-24 * 20)
+        upcoming = self.make_event('Future Night', hours_away=24)
+        self.rate(good, 5, 5, 4)
+        self.rate(okay, 3, 3, 4)
+        self.rate(few, 5, 5)
+        self.rate(old, 5, 5, 5)
+        self.rate(upcoming, 5, 5, 5)  # can't happen through the app, but must not list
+        events = list_recently_reviewed_events(timezone.now())
+        self.assertEqual([event.title for event in events], ['Robotics Night', 'Okay Night'])
+        self.assertEqual(events[0].review_count, 3)
+        self.assertContains(self.client.get('/'), 'Recently ended')
+
+    def test_organization_page_shows_ratings_on_past_events(self):
+        from apps.organizations.models import Organization
+
+        org = Organization.objects.create(name='Robotics Club', slug='robotics-club', org_type=Organization.OrgType.RSO,
+                                          created_by=self.host)
+        Event.objects.filter(pk=self.event.pk).update(organization=org)
+        self.rate(self.event, 5, 4, 4)
+        response = self.client.get(reverse('show_organization_profile', args=[org.slug]))
+        self.assertContains(response, 'Rated 4.3 out of 5 from 3 reviews')
