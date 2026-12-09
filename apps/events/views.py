@@ -92,14 +92,24 @@ def show_event_detail(request, slug):
         going=Count('id',filter=Q(status='going')),
         interested=Count('id',filter=Q(status='interested')),
     )
+    from apps.discovery.selectors import get_campus_timezone, list_similar_events
+    from apps.reviews.models import MAX_COMMENT_LENGTH
+    from apps.reviews.selectors import get_review_state, get_review_summary, list_reviews
+
+    now = timezone.now()
     can_edit = user_can_edit_event(request.user, event)
-    response = render(request,'events/detail.html',{'event':event,'going_count':counts['going'],
-        'interested_count':counts['interested'],'now':timezone.now(),
+    context = {'event':event,'going_count':counts['going'],
+        'interested_count':counts['interested'],'now':now,
         # FR-77: anyone but the event's own hosts can report it; drafts are only seen by their hosts.
         'can_edit': can_edit, 'takedown': get_open_takedown(event),
         'can_report': event.status != Event.Status.DRAFT and not can_edit and request.user != event.host_user,
         'has_reported': has_open_report(request.user, event),
-        'report_reasons': REPORT_REASONS, 'max_report_details': MAX_REPORT_DETAILS})
+        'report_reasons': REPORT_REASONS, 'max_report_details': MAX_REPORT_DETAILS,
+        'similar_events': list_similar_events(event, now) if event.status == Event.Status.PUBLISHED else [],
+        'review': get_review_state(request.user, event, now), 'review_summary': get_review_summary(event),
+        'reviews': list_reviews(event), 'max_review_length': MAX_COMMENT_LENGTH}
+    with timezone.override(get_campus_timezone()):  # Show times in the campus timezone, not UTC.
+        response = render(request, 'events/detail.html', context)
     if event.visibility == Event.Visibility.UNLISTED:
         response['X-Robots-Tag'] = 'noindex, nofollow'  # FR-72: link-only events stay out of search engines.
     return response

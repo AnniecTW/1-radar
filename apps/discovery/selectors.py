@@ -335,3 +335,20 @@ def label_card_highlights(event_lists: list[list[Event]], now: datetime, interes
     for events in event_lists:
         for event in events:
             event.highlight = get_card_highlight(event, now, interest_ids, trending_ids)
+
+
+SIMILAR_EVENT_COUNT = 3
+
+
+def list_similar_events(event: Event, now: datetime, limit: int = SIMILAR_EVENT_COUNT) -> list[Event]:
+    """"Similar events" on an event page: upcoming discoverable events closest in meaning to this one (pgvector
+    cosine on the stored BGE vectors). Events without a vector fall back to the most shared interests."""
+    candidates = list_upcoming_events(now, with_interests=False).exclude(pk=event.pk)
+    if event.embedding is not None:
+        return rank_by_meaning(candidates, event.embedding, limit)
+    interest_ids = list(event.interests.values_list('id', flat=True))
+    if not interest_ids:
+        return []
+    shared = Count('interests', filter=Q(interests__in=interest_ids), distinct=True)
+    return list(candidates.annotate(shared_interests=shared).filter(shared_interests__gt=0)
+                .order_by('-shared_interests', '-popularity_score', 'start_at')[:limit])
