@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET
 
 from apps.attendance.models import CheckIn
 from apps.events.models import Event
+from apps.reviews.selectors import get_review_analytics
 
 from .permissions import user_can_export_attendees, user_can_view_analytics
 from .selectors import get_event_analytics_page
@@ -44,6 +45,7 @@ def show_event_analytics(request, event_id):
         'can_export': user_can_export_attendees(request.user, event),
         'now': now,
         **get_event_analytics_page(event, now, tz),
+        **get_review_analytics(event),
     }
     with timezone.override(tz):
         return render(request, 'analytics/event_analytics.html', context)

@@ -1,6 +1,6 @@
 {% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}{{ event.title }} analytics{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=2">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/host.css' %}?v=3">{% endblock %}
 {% block content %}
 <nav class="crumbs" aria-label="Breadcrumb"><a href="{% url 'my_events' %}">My Events</a><span aria-hidden="true">›</span><span>{{ event.title }}</span></nav>
 
@@ -93,5 +93,25 @@
     </section>
   {% endif %}
 </div>
+
+<section class="host-section reviews-analytics" aria-labelledby="reviews-heading">
+  <div class="heading-row"><h2 id="reviews-heading">Reviews</h2>{% if review_rate is not None %}<span class="section-note">{{ review_rate }}% of people who {{ review_base }} left a review</span>{% endif %}</div>
+  {% if review_summary.count %}
+    <div class="review-overview">
+      <div class="review-score"><b>{{ review_summary.average }}</b><span class="stars" aria-label="{{ review_summary.average }} out of 5 stars">{% include 'reviews/_stars.html' with filled=review_summary.stars_filled %}</span><small>{{ review_summary.count }} review{{ review_summary.count|pluralize }}</small></div>
+      <div class="review-breakdown">{% for row in review_summary.breakdown %}<div class="source-row" data-tip="{{ row.stars }} star{{ row.stars|pluralize }} · {{ row.count }} review{{ row.count|pluralize }} ({{ row.percent }}%)" tabindex="0"><span>{{ row.stars }} ★</span><div class="source-track" aria-hidden="true"><span style="width: {{ row.percent }}%"></span></div><span>{{ row.count }}</span></div>{% endfor %}</div>
+    </div>
+    {% if review_comments %}
+      <h3 class="review-comments-heading">Comments</h3>
+      <ol class="review-comments">
+        {% for item in review_comments %}<li><p class="review-meta"><b>{{ item.author }}</b><span class="stars small" aria-label="{{ item.rating }} out of 5 stars">{% include 'reviews/_stars.html' with filled=item.rating %}</span><span class="muted">{{ item.created_at|date:"M j" }}</span></p><p>{{ item.comment }}</p></li>{% endfor %}
+      </ol>
+    {% else %}<p class="section-note">No written comments yet, only star ratings.</p>{% endif %}
+  {% elif ended %}
+    <p class="section-note">No reviews yet. People who {{ review_base }} can rate the event from its page.</p>
+  {% else %}
+    <p class="section-note">Attendees can rate the event and leave a comment once it ends. The results show up here.</p>
+  {% endif %}
+</section>
 <script src="{% static 'radar/chart-tips.js' %}" defer></script>
 {% endblock %}
