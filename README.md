@@ -296,8 +296,8 @@ Snap a flyer reads an event flyer with a vision model (`@cf/moondream/moondream3
    python manage.py extract_flyer path/to/flyer.jpg
    ```
 
-3. Sign in as a campus-verified user, open **Create Event**, and select **Snap a flyer**.
-4. Upload a JPG, PNG or WebP photo (up to 10 MB). After a few seconds you land on the Create Event form, filled in from the flyer, with the flyer beside it. Red fields weren't on the flyer; amber fields need a check.
+3. Sign in as a campus-verified user, open **Create Event**, and select **Snap a flyer**. A pop-up opens on the same page.
+4. Drop a JPG, PNG or WebP photo (up to 10 MB) into it, or select the box to take or choose one, then select **Read flyer**. After a few seconds the Create Event form opens, filled in from the flyer, with the flyer beside it. Red fields weren't on the flyer; amber fields need a check.
 5. Fix anything that's wrong, then save a draft or publish. Nothing is published until you select Publish.
 
 Each user can read 10 flyers per 24 hours (`FLYER_DAILY_LIMIT`). If Cloudflare is unavailable or the model can't read the flyer, the form opens empty with the flyer attached as the cover image. See [README_AI.md](README_AI.md) for how it works.
