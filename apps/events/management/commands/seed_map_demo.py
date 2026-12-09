@@ -1,4 +1,4 @@
-"""Seed ~30 events around Champaign-Urbana so Explore Map has real-looking pins, heat and results.
+"""Seed ~40 events around Champaign-Urbana so Explore Map has real-looking pins, heat and results.
 
 Every record this creates is tagged so it can be removed again:
   python manage.py seed_map_demo --confirm          # create or refresh (safe to re-run)
@@ -125,11 +125,36 @@ EVENTS = [
      'Ten trucks, one Quad. Bring friends.'),
     ('Esports Tournament', 'union', ['gaming', 'tech'], '+6', 16, 5, 'rsvp', 64, 46, None,
      'Bracket-style tournament with prizes for the top teams.'),
+    # Finals week and winter break. Added at the end so the attendee counts above stay the same.
+    ('Therapy Dogs Study Break', 'ugl', ['wellness', 'study'], 'today', 14, 2, 'dropin', None, 66, 'friends',
+     'Take a break from finals with calm, friendly therapy dogs. Drop in for ten minutes between study '
+     'sessions; no sign-up needed.'),
+    ('Hot Cocoa on the Quad', 'quad', ['food', 'outdoors'], 'today', 11, 2, 'dropin', None, 38, 'food',
+     'Free hot cocoa and candy canes between classes. Grab a cup and take a short breather before exams.'),
+    ('Midnight Pancake Breakfast', 'union', ['food', 'study'], '+1', 22, 2, 'dropin', None, 74, 'food',
+     'Free pancakes served late the night before finals start. Bring your study group and take a real break.'),
+    ('Ugly Sweater Party', 'union', ['music', 'food'], 'sat', 19, 3, 'rsvp', 80, 57, 'friends',
+     'Wear your worst holiday sweater. Music, cookies and a sweater contest with small prizes. '
+     'Come solo and meet new people before break.'),
+    ('Holiday Card Making', 'kam', ['arts', 'volunteering'], 'sat', 14, 2, 'dropin', None, 27, 'arts',
+     'Make holiday cards for residents of a local senior home. Paper, stamps and markers provided.'),
+    ('Student Holiday Choir Concert', 'krannert', ['music'], 'sun', 15, 1.5, 'rsvp', 200, 45, 'music',
+     'Student choirs sing seasonal favorites. Free, but reserve a seat because it fills up.'),
+    ('Finals Week Yoga', 'crce', ['wellness', 'fitness'], 'sun', 11, 1, 'dropin', None, 29, None,
+     'A slow, beginner-friendly yoga class to shake off exam stress. Mats provided; wear comfortable clothes.'),
+    ('Winter Break Rideshare Meetup', 'union', ['networking'], '+2', 17, 1, 'dropin', None, 33, None,
+     'Heading to Chicago, St. Louis, Indianapolis or the airport over break? Meet people going the same way '
+     'and split the ride.'),
+    ('International Students Winter Potluck', 'union', ['cultural', 'food'], '+3', 18, 2.5, 'rsvp', 60, 42, 'gathering',
+     'Staying on campus over break? Bring a dish from home and meet other international students before '
+     'the holidays.'),
+    ('Gift Wrapping Fundraiser', 'lincoln_square', ['volunteering'], 'sat', 11, 4, 'dropin', None, 22, 'volunteer',
+     'Bring your gifts and volunteers will wrap them for a small donation to a local food bank.'),
 ]
 
 
 class Command(BaseCommand):
-    help = 'Seed ~30 Champaign-Urbana events for Explore Map (requires --confirm). Use --remove to delete them.'
+    help = 'Seed ~40 Champaign-Urbana events for Explore Map (requires --confirm). Use --remove to delete them.'
 
     def add_arguments(self, parser):
         parser.add_argument('--confirm', action='store_true', help='Confirm writing to the configured database.')
