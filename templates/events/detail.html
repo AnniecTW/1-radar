@@ -1,18 +1,42 @@
-{% extends 'accounts/app_base.html' %}{% load static engagement_tags %}
+{% extends 'accounts/app_base.html' %}{% load static engagement_tags rsvp_tags %}
 {% block title %}{{ event.title }} · Radar{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}?v=3">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'radar/event-detail.css' %}?v=7">{% endblock %}
 {% block content %}
 <main class="event-detail">
   <nav class="event-breadcrumb"><a href="{% url 'dashboard' %}">Discover</a><span>›</span><a href="{% url 'explore_map' %}">Explore Map</a><span>›</span><span>{{ event.title }}</span></nav>
   {% if event.status == 'cancelled' %}<div class="event-state cancelled">Event cancelled{% if event.cancel_reason %} · {{ event.cancel_reason }}{% endif %}</div>{% elif event.start_at <= now and event.end_at > now %}<div class="event-state live">Happening now</div>{% elif event.end_at <= now %}<div class="event-state ended">This event has ended</div>{% endif %}
   {% if event.deleted_at %}<div class="event-state cancelled">Deleted by the host · only platform staff can see this page</div>{% elif takedown %}<div class="event-state cancelled">Taken down · {% if takedown.status == 'in_review' %}the edited version is waiting for review{% else %}waiting for the host to edit it and submit it for review{% endif %}</div>{% endif %}
   {% if event.visibility == 'unlisted' and can_edit %}<div class="event-state unlisted">Unlisted · hidden from the feed, map and search. Only people with this link can find it.</div>{% endif %}
-  <div class="detail-grid"><article class="detail-main">
-    <section class="detail-hero">{% if event.cover_image %}<img src="{{ event.cover_image }}" alt="">{% else %}<div class="detail-hero-fallback"><span>RADAR · CAMPUS EVENTS</span><b>{{ event.title }}</b></div>{% endif %}<div class="hero-actions">{% if event.visibility == 'campus_only' %}<span class="campus-label">Campus only</span>{% endif %}<div class="hero-buttons">{% if event.status == 'published' %}{% like_button event 'on-photo' %}{% save_button event 'on-photo' %}{% endif %}<button type="button" onclick="navigator.clipboard.writeText(location.href)" aria-label="Copy event link">↗ Share</button></div></div></section>
+  <div class="detail-grid">
+  <article class="detail-main">
+    <section class="detail-hero">
+      {% if event.cover_image %}<img src="{{ event.cover_image }}" alt="">{% else %}<div class="detail-hero-fallback"><span>RADAR · CAMPUS EVENTS</span><b>{{ event.title }}</b></div>{% endif %}
+      <div class="hero-actions">{% if event.visibility == 'campus_only' %}<span class="campus-label">Campus only</span>{% endif %}<div class="hero-buttons">{% if event.status == 'published' %}{% like_button event 'on-photo' %}{% save_button event 'on-photo' %}<button type="button" class="engage-btn on-photo" data-share-link><i data-lucide="share-2" aria-hidden="true"></i><span>Share</span></button>{% endif %}</div></div>
+    </section>
+
     <h1>{{ event.title }}</h1>
-    <div class="host-line">Hosted by <strong>{% if event.organization %}<a class="host-link" href="{% url 'show_organization_profile' event.organization.slug %}">{{ event.organization.name }}</a>{% else %}{{ event.host_user.profile.display_name|default:'Campus member' }}{% endif %}</strong>{% if event.organization.is_verified %}<span class="verified-label">✓ Verified</span>{% endif %}{% if event.organization %}<span class="host-follow">{% follow_button event.organization 'event_page' %}</span>{% endif %}</div>
-    <section class="detail-facts"><div><span class="fact-icon">▦</span><p><b>{{ event.start_at|date:'D, M j, Y' }}</b><br>{{ event.start_at|date:'g:i A' }} – {{ event.end_at|date:'g:i A' }}</p></div><div><span class="fact-icon">⌖</span><p><b>{{ event.venue.name|default:event.location_text }}</b><br>{% if event.venue.address %}{{ event.venue.address }}{% else %}{{ event.location_text }}{% endif %}</p></div><div><span class="fact-icon">♧</span><p><b>{% if event.rsvp_required %}{{ going_count }} going{% else %}{{ interested_count }} interested{% endif %}</b><br>{% if not event.is_free %}{{ event.price_text }}{% elif event.rsvp_required %}Free event{% else %}Drop-in event{% endif %}</p></div></section>
+    <div class="host-line">
+      {% if event.organization %}<span class="host-avatar" aria-hidden="true">{% if event.organization.logo %}<img src="{{ event.organization.logo.url }}" alt="">{% else %}{{ event.organization.name|slice:':1'|upper }}{% endif %}</span>{% endif %}
+      Hosted by <strong>{% if event.organization %}<a class="host-link" href="{% url 'show_organization_profile' event.organization.slug %}">{{ event.organization.name }}</a>{% else %}{{ event.host_user.profile.display_name|default:'Campus member' }}{% endif %}</strong>{% if event.organization.is_verified %}<span class="verified-label">✓ Verified</span>{% endif %}{% if event.organization %}<span class="host-follow">{% follow_button event.organization 'event_page' %}</span>{% endif %}
+    </div>
+
+    <section class="detail-facts">
+      <div><span class="fact-icon"><i data-lucide="calendar-days" aria-hidden="true"></i></span><p><b>{{ event.start_at|date:'D, M j, Y' }}</b><br>{{ event.start_at|date:'g:i A' }} – {{ event.end_at|date:'g:i A' }}</p></div>
+      <span class="fact-divider" aria-hidden="true"></span>
+      <div><span class="fact-icon"><i data-lucide="map-pin" aria-hidden="true"></i></span><p><b>{{ event.venue.name|default:event.location_text }}</b><br>{% if event.venue.address %}{{ event.venue.address }}{% else %}{{ event.location_text }}{% endif %}</p></div>
+      <span class="fact-divider" aria-hidden="true"></span>
+      <div><span class="fact-icon"><i data-lucide="users" aria-hidden="true"></i></span><p><b>{% if event.rsvp_required %}{{ going_count }} going{% else %}{{ interested_count }} interested{% endif %}</b><br>{% if not event.is_free %}{{ event.price_text }}{% elif event.rsvp_required %}Free event{% else %}Drop-in event{% endif %}</p></div>
+    </section>
     <div class="detail-tags">{% for interest in event.interests.all %}<span>{{ interest.name }}</span>{% endfor %}</div>
+
+    {% if event.status == 'published' and event.end_at > now %}
+    <section class="detail-actions" aria-label="Event actions">
+      {% if event.is_free %}{% rsvp_button event %}{% elif event.external_url %}<a class="detail-primary" href="{% url 'event_tickets' event.pk %}" target="_blank" rel="noopener">Get tickets ↗</a>{% else %}<p class="actions-note">Contact the host for tickets.</p>{% endif %}
+      <a class="action-button" href="{% url 'event_calendar' event.slug %}" download><i data-lucide="calendar-plus" aria-hidden="true"></i>Add to calendar</a>
+    </section>
+    <p class="calendar-note">Add to calendar downloads an .ics file for Apple Calendar, Google Calendar or Outlook.</p>
+    {% endif %}
+
     <section class="detail-section"><h2>About this event</h2><div>{{ event.description|linebreaks }}</div></section>
     {% with agenda=event.agenda_items.all %}{% if agenda %}
     <section class="detail-section agenda-section" aria-labelledby="agenda-heading">
@@ -23,6 +47,76 @@
     </section>
     {% endif %}{% endwith %}
     {% if event.location %}<section class="detail-section location-section"><h2>Location</h2><p><b>{{ event.venue.name|default:event.location_text }}</b><br>{{ event.venue.address|default:event.location_text }}</p><a href="https://www.google.com/maps/search/?api=1&query={{ event.location.y }},{{ event.location.x }}" target="_blank" rel="noopener">Get directions ↗</a></section>{% endif %}
+
+    {% if review.state != 'closed' or review_summary.count %}
+    <section class="detail-section reviews-section" id="reviews" aria-labelledby="reviews-heading">
+      <h2 id="reviews-heading">Reviews <span class="reviews-count">({{ review_summary.count }})</span></h2>
+      {% if not reviews %}
+      <div class="review-placeholder">
+        <span class="placeholder-icon"><i data-lucide="message-square-text" aria-hidden="true"></i></span>
+        <div><b>No reviews yet</b><p>{% if review.state == 'not_yet' %}{% if event.start_at > now %}This event hasn't started yet.{% else %}This event is happening now.{% endif %} Once it ends, people who {% if event.rsvp_required and event.is_free %}checked in{% else %}went{% endif %} are welcome to leave a rating and a comment here.{% else %}People who {% if event.rsvp_required and event.is_free %}checked in{% else %}went{% endif %} are welcome to leave a rating and a comment here.{% endif %}</p></div>
+      </div>
+      {% endif %}
+      {% if review_summary.count %}
+      <div class="review-summary">
+        <div class="review-score">
+          {% if review_summary.average %}<b>{{ review_summary.average }}</b><span class="stars" aria-label="{{ review_summary.average }} out of 5 stars">{% include 'reviews/_stars.html' with filled=review_summary.stars_filled %}</span>
+          {% else %}<b class="score-pending">–</b><span class="score-note">An average shows after {{ review_summary.min_for_average }} reviews</span>{% endif %}
+          <small>{{ review_summary.count }} review{{ review_summary.count|pluralize }}</small>
+        </div>
+        <div class="review-breakdown">{% for row in review_summary.breakdown %}<p><span>{{ row.stars }} ★</span><span class="breakdown-track" aria-hidden="true"><span style="width: {{ row.percent }}%"></span></span><span>{{ row.count }}</span></p>{% endfor %}</div>
+      </div>
+      {% endif %}
+
+      {% if review.state == 'can_review' %}
+        <form class="review-form" method="post" action="{% url 'review_event' event.pk %}">{% csrf_token %}
+          <h3>How was it?</h3>
+          {% include 'reviews/_star_input.html' with current=0 %}
+          <label class="review-comment">Comment (optional)
+            <textarea name="comment" rows="3" maxlength="{{ max_review_length }}" placeholder="What did you like? What could be better?"></textarea>
+          </label>
+          {% if review.confirm_went %}<label class="went-check"><input type="checkbox" name="went" value="1" required> I went to this event</label>{% endif %}
+          <p class="review-note">Shown on this page with your first name and last initial. The host sees it in their analytics.</p>
+          <div class="review-actions"><button type="submit">Post review</button></div>
+        </form>
+      {% elif review.state == 'reviewed' %}
+        <details class="review-edit">
+          <summary>Edit your review</summary>
+          <form class="review-form" method="post" action="{% url 'review_event' event.pk %}">{% csrf_token %}
+            {% include 'reviews/_star_input.html' with current=review.review.rating %}
+            <label class="review-comment">Comment (optional)
+              <textarea name="comment" rows="3" maxlength="{{ max_review_length }}">{{ review.review.comment }}</textarea>
+            </label>
+            <div class="review-actions"><button type="submit" name="action" value="delete" class="review-delete" formnovalidate>Delete review</button><button type="submit">Save changes</button></div>
+          </form>
+        </details>
+      {% elif review.state == 'guest' %}
+        <p class="review-gate"><a href="{% url 'login' %}?next={{ request.path|urlencode }}%23reviews">Sign in</a> to review this event if you went.</p>
+      {% elif review.state == 'not_attended' %}
+        <p class="review-gate">Only people who checked in can review this event.</p>
+      {% elif review.state == 'campus_required' %}
+        <p class="review-gate">Verify your campus email to review this event.</p>
+      {% elif review.state == 'host' %}
+        <p class="review-gate">Attendees can rate this event after it ends.{% if can_edit %} You'll also see the reviews in <a href="{% url 'event_analytics' event.pk %}">analytics</a>.{% endif %}</p>
+      {% endif %}
+
+      {% if reviews %}
+      <ol class="review-list">
+        {% for item in reviews %}
+        <li>
+          <span class="review-avatar" aria-hidden="true">{{ item.initial }}</span>
+          <div>
+            <p class="review-meta"><b>{{ item.author }}</b>{% if item.checked_in %}<span class="review-badge">Checked in</span>{% elif item.marked_interested %}<span class="review-badge interested">Marked interested</span>{% endif %}<span class="review-time">{{ item.created_at|timesince }} ago</span></p>
+            <span class="stars small" aria-label="{{ item.rating }} out of 5 stars">{% include 'reviews/_stars.html' with filled=item.rating %}</span>
+            {% if item.comment %}<p class="review-text">{{ item.comment }}</p>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% endif %}
+    </section>
+    {% endif %}
+
     {% if can_report %}
     <section class="report-event" id="report">
       {% if has_reported %}
@@ -47,6 +141,50 @@
       {% endif %}
     </section>
     {% endif %}
-  </article><aside class="detail-rail"><section class="glance-card"><h2>Event at a glance</h2><p><b>{{ going_count }}</b><span>Students going</span></p><p><b>{{ interested_count }}</b><span>People interested</span></p><hr>{% if event.organization %}<p><b><a class="host-link" href="{% url 'show_organization_profile' event.organization.slug %}">{{ event.organization.name }}</a></b><span>Organizer</span></p>{% endif %}{% if event.status == 'published' and event.is_free %}{% load rsvp_tags %}{% rsvp_button event %}{% elif event.status == 'published' and not event.is_free %}{% if event.external_url %}<a class="detail-primary" href="{% url 'event_tickets' event.pk %}" target="_blank" rel="noopener">Get tickets ↗</a>{% else %}<p>Contact the host for tickets.</p>{% endif %}{% endif %}{% if event.status == 'published' %}<a class="calendar-button" href="{% url 'event_calendar' event.slug %}" download><i data-lucide="calendar-plus" aria-hidden="true"></i>Add to calendar</a><p class="calendar-note">Downloads an .ics file for Apple Calendar, Google Calendar or Outlook.</p>{% endif %}</section><a class="back-explore" href="{% url 'explore_map' %}">← Back to Explore Map</a></aside></div>
+  </article>
+
+  <aside class="detail-rail">
+    <section class="glance-card">
+      <h2><i data-lucide="bar-chart-3" aria-hidden="true"></i>Event at a glance</h2>
+      <p class="glance-row"><span class="glance-icon"><i data-lucide="users" aria-hidden="true"></i></span><span><b>{{ going_count }}</b><small>Students going</small></span></p>
+      <p class="glance-row"><span class="glance-icon heart"><i data-lucide="heart" aria-hidden="true"></i></span><span><b>{{ interested_count }}</b><small>People interested</small></span></p>
+      {% if review_summary.count %}
+      <p class="glance-row"><span class="glance-icon star"><i data-lucide="star" aria-hidden="true"></i></span><span>{% if review_summary.average %}<b>{{ review_summary.average }} <em>({{ review_summary.count }} review{{ review_summary.count|pluralize }})</em></b><span class="stars small">{% include 'reviews/_stars.html' with filled=review_summary.stars_filled %}</span>{% else %}<b>{{ review_summary.count }}</b><small><a href="#reviews">Review{{ review_summary.count|pluralize }}</a></small>{% endif %}</span></p>
+      {% endif %}
+      {% if event.organization %}<p class="glance-row"><span class="glance-icon"><i data-lucide="building-2" aria-hidden="true"></i></span><span><b class="glance-org"><a class="host-link" href="{% url 'show_organization_profile' event.organization.slug %}">{{ event.organization.name }}</a></b><small>Organizer</small></span></p>{% endif %}
+    </section>
+
+    {% if similar_events %}
+    <section class="similar-card" aria-labelledby="similar-heading">
+      <h2 id="similar-heading"><i data-lucide="sparkles" aria-hidden="true"></i>Similar events</h2>
+      <ul>
+        {% for other in similar_events %}
+        <li>
+          <a class="similar-thumb" href="{% url 'event_detail' other.slug %}" tabindex="-1" aria-hidden="true">{% if other.cover_image %}<img src="{{ other.cover_image }}" alt="" loading="lazy">{% else %}<span>{{ other.title|slice:':1'|upper }}</span>{% endif %}</a>
+          <div>
+            <a class="similar-title" href="{% url 'event_detail' other.slug %}">{{ other.title }}</a>
+            <p><i data-lucide="calendar" aria-hidden="true"></i>{{ other.start_at|date:'D, M j · g:i A' }}</p>
+            {% if other.venue or other.location_text %}<p><i data-lucide="map-pin" aria-hidden="true"></i>{{ other.venue.name|default:other.location_text }}</p>{% endif %}
+            <p><i data-lucide="users" aria-hidden="true"></i>{% if other.rsvp_required %}{{ other.going_count }} going{% else %}{{ other.interested_count }} interested{% endif %}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    <a class="back-explore" href="{% url 'explore_map' %}">← Back to Explore Map</a>
+  </aside>
+  </div>
 </main>
+<script>
+document.querySelectorAll('[data-share-link]').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var label = button.querySelector('span');
+    navigator.clipboard.writeText(location.href.split('#')[0]).then(function () {
+      label.textContent = 'Link copied';
+      setTimeout(function () { label.textContent = 'Share'; }, 2000);
+    });
+  });
+});
+</script>
 {% endblock %}

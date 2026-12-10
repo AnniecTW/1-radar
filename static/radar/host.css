@@ -295,3 +295,22 @@ fieldset.review-check,fieldset.review-missing{padding:10px 12px;border-radius:12
 .agenda .also-on-footer svg{width:16px;height:16px}
 #agenda-add[disabled]{opacity:.5;cursor:not-allowed}
 @media(max-width:560px){.agenda-field,.agenda-field.description{flex:1 1 100%}.agenda-field.time{flex:1 1 auto}}
+
+/* Reviews on the analytics page (ratings come from attendees after the event). */
+.reviews-analytics{padding-top:26px;border-top:1px solid var(--line)}
+.review-overview{display:grid;grid-template-columns:170px minmax(0,1fr);gap:28px;align-items:center;margin-top:12px}
+.review-score{display:flex;flex-direction:column;gap:4px}
+.review-score b{font-size:40px;line-height:1;font-weight:700;color:var(--navy)}
+.review-score small{font-size:13.5px;color:var(--muted)}
+.review-breakdown{display:grid;gap:6px}
+.review-breakdown .source-row{grid-template-columns:44px minmax(0,1fr) 36px}
+.reviews-analytics .stars{display:inline-flex;gap:2px;color:#ddd0c3;font-size:18px;line-height:1}
+.reviews-analytics .stars.small{font-size:14px}
+.reviews-analytics .stars .on{color:#e0a100}
+.review-comments-heading{margin-top:22px;font-size:15px;font-weight:600}
+.review-comments{margin:6px 0 0;padding:0;list-style:none}
+.review-comments li{padding:12px 0;border-bottom:1px solid #e6dace;font-size:14.5px}
+.review-comments li p{margin:0}
+.review-comments .review-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:4px}
+.review-comments .muted{color:var(--muted);font-size:13px}
+@media(max-width:700px){.review-overview{grid-template-columns:minmax(0,1fr);gap:14px}}

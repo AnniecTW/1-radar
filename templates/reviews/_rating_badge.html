@@ -1,0 +1,2 @@
+{% comment %}Needs event.review_count and event.review_average. The average shows from 3 reviews (MIN_REVIEWS_FOR_AVERAGE).{% endcomment %}
+{% if event.review_count >= 3 %}<span class="rating-badge" aria-label="Rated {{ event.review_average|floatformat:1 }} out of 5 from {{ event.review_count }} reviews"><span aria-hidden="true">★</span> {{ event.review_average|floatformat:1 }} <small>({{ event.review_count }})</small></span>{% elif event.review_count %}<span class="rating-badge muted">{{ event.review_count }} review{{ event.review_count|pluralize }}</span>{% endif %}

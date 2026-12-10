@@ -1,4 +1,4 @@
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Avg, Count, Q, QuerySet
 from django.utils import timezone
 
 from apps.events.models import Event
@@ -35,7 +35,8 @@ def list_organization_events(organization, now):
     """FR-56: the public page lists discoverable events only (FR-72); unlisted and drafts never show."""
     events = filter_discoverable_events(Event.objects.filter(organization=organization))
     upcoming = events.filter(end_at__gt=now).order_by('start_at')
-    past = events.filter(end_at__lte=now).order_by('-start_at')[:12]
+    past = (events.filter(end_at__lte=now).annotate(review_count=Count('reviews'), review_average=Avg('reviews__rating'))
+            .order_by('-start_at')[:12])
     return list(upcoming), list(past)
 
 

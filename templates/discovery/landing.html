@@ -3,7 +3,7 @@
 {% block extra_head %}
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="{% static 'radar/event-cards.css' %}?v=8">
+  <link rel="stylesheet" href="{% static 'radar/event-cards.css' %}?v=9">
   <link rel="stylesheet" href="{% static 'radar/landing.css' %}?v=22">
 {% endblock %}
 
@@ -80,6 +80,7 @@
       {% include 'discovery/_carousel.html' with section_id='today' icon='clock' heading='Happening today' subheading='Starting today or already underway' events=happening_today see_all_url=explore_url|add:'?date=today' compact=True %}
       {% include 'discovery/_carousel.html' with section_id='trending' icon='trending-up' heading='Trending on campus' subheading='Most popular events over the next two weeks' events=trending see_all_url=explore_url|add:'?date=all&sort=popular' compact=True %}
       {% include 'discovery/_carousel.html' with section_id='weekend' icon='calendar-days' heading='This weekend' subheading='Saturday and Sunday on campus' events=this_weekend see_all_url=explore_url|add:'?date=weekend' compact=True %}
+      {% include 'discovery/_carousel.html' with section_id='recently-ended' icon='star' heading='Recently ended · See how they went' subheading='Rated by people who went, in the last two weeks' events=past_events card_template='reviews/_reviewed_card.html' compact=True %}
 
       {% if not search_text and not selected_category and not search_error %}{% include 'discovery/_browse.html' %}{% endif %}
     </div>

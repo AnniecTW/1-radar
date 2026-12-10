@@ -18,6 +18,7 @@ from datetime import timedelta
 from django.db.models import prefetch_related_objects
 
 from apps.organizations.models import OrganizationFollow
+from apps.reviews.selectors import list_past_events_with_ratings
 
 from .recommendations import (
     LOCATION_COOKIE, discard_replaced_impressions, dismiss_recommendation, log_impressions, read_location,
@@ -460,9 +461,11 @@ def show_landing_page(request: HttpRequest) -> HttpResponse:
         'recent_signups': count_recent_signups(now),
         # On Sunday this weekend is almost over, so "Plan your weekend" opens next week.
         'plan_weekend_url': reverse('my_week') + ('?week=next' if now.astimezone(campus_timezone).weekday() == 6 else ''),
+        'past_events': list_past_events_with_ratings(now),
     }
     # The carousels and the grid share many events, so their interest chips are loaded in one query.
-    prefetch_related_objects(context['happening_today'] + context['this_weekend'] + trending + browse_events, 'interests')
+    prefetch_related_objects(context['happening_today'] + context['this_weekend'] + trending + browse_events
+                             + context['past_events'], 'interests')
     if request.user.is_authenticated:
         shown_events = context['happening_today'] + context['this_weekend'] + trending + browse_events
         context.update(_signed_in_context(request, now, shown_events))

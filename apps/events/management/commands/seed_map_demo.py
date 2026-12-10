@@ -1,8 +1,10 @@
-"""Seed ~30 events around Champaign-Urbana so Explore Map has real-looking pins, heat and results.
+"""Seed ~40 events around Champaign-Urbana so Explore Map has real-looking pins, heat and results.
 
 Every record this creates is tagged so it can be removed again:
   python manage.py seed_map_demo --confirm          # create or refresh (safe to re-run)
   python manage.py seed_map_demo --remove --confirm # delete the seeded events, org and attendees
+  python manage.py seed_map_demo --confirm --reviewer you@illinois.edu
+      # also check that account in to a past event, so it can post a review live in a demo
 """
 import random
 from datetime import datetime, time, timedelta
@@ -14,11 +16,13 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.accounts.models import Profile, User
+from apps.attendance.models import CheckIn
 from apps.discovery.constants import UNSPLASH_PHOTO_URL
 from apps.discovery.selectors import get_campus_timezone, get_weekend_window
 from apps.events.models import Event, EventInterest, EventReport, EventTakedown
 from apps.interests.models import Interest
 from apps.organizations.models import Organization
+from apps.reviews.models import EventReview
 from apps.rsvps.models import RSVP, TrafficSource
 from apps.venues.models import Venue
 
@@ -27,6 +31,9 @@ ORGANIZATION_SLUG = 'map-demo-campus-life'
 HOST_EMAIL = 'map-demo-host@demo.example.edu'
 ATTENDEE_EMAIL = 'map-demo-attendee-{number}@demo.example.edu'
 ATTENDEE_COUNT = 12
+# Display names for the demo attendees (reviews show "First L.").
+ATTENDEE_NAMES = ['Maya Patel', 'Jordan Lee', 'Sofia Garcia', 'Ethan Brooks', 'Aisha Khan', 'Noah Kim',
+                  'Grace Liu', 'Lucas Martin', 'Zoe Williams', 'Omar Haddad', 'Chloe Nguyen', 'Ben Carter']
 
 # Real places in Champaign-Urbana: (name, latitude, longitude, on campus).
 VENUES = {
@@ -125,15 +132,66 @@ EVENTS = [
      'Ten trucks, one Quad. Bring friends.'),
     ('Esports Tournament', 'union', ['gaming', 'tech'], '+6', 16, 5, 'rsvp', 64, 46, None,
      'Bracket-style tournament with prizes for the top teams.'),
+    # Finals week and winter break. Added at the end so the attendee counts above stay the same.
+    ('Therapy Dogs Study Break', 'ugl', ['wellness', 'study'], 'today', 14, 2, 'dropin', None, 66, 'friends',
+     'Take a break from finals with calm, friendly therapy dogs. Drop in for ten minutes between study '
+     'sessions; no sign-up needed.'),
+    ('Hot Cocoa on the Quad', 'quad', ['food', 'outdoors'], 'today', 11, 2, 'dropin', None, 38, 'food',
+     'Free hot cocoa and candy canes between classes. Grab a cup and take a short breather before exams.'),
+    ('Midnight Pancake Breakfast', 'union', ['food', 'study'], '+1', 22, 2, 'dropin', None, 74, 'food',
+     'Free pancakes served late the night before finals start. Bring your study group and take a real break.'),
+    ('Ugly Sweater Party', 'union', ['music', 'food'], 'sat', 19, 3, 'rsvp', 80, 57, 'friends',
+     'Wear your worst holiday sweater. Music, cookies and a sweater contest with small prizes. '
+     'Come solo and meet new people before break.'),
+    ('Holiday Card Making', 'kam', ['arts', 'volunteering'], 'sat', 14, 2, 'dropin', None, 27, 'arts',
+     'Make holiday cards for residents of a local senior home. Paper, stamps and markers provided.'),
+    ('Student Holiday Choir Concert', 'krannert', ['music'], 'sun', 15, 1.5, 'rsvp', 200, 45, 'music',
+     'Student choirs sing seasonal favorites. Free, but reserve a seat because it fills up.'),
+    ('Finals Week Yoga', 'crce', ['wellness', 'fitness'], 'sun', 11, 1, 'dropin', None, 29, None,
+     'A slow, beginner-friendly yoga class to shake off exam stress. Mats provided; wear comfortable clothes.'),
+    ('Winter Break Rideshare Meetup', 'union', ['networking'], '+2', 17, 1, 'dropin', None, 33, None,
+     'Heading to Chicago, St. Louis, Indianapolis or the airport over break? Meet people going the same way '
+     'and split the ride.'),
+    ('International Students Winter Potluck', 'union', ['cultural', 'food'], '+3', 18, 2.5, 'rsvp', 60, 42, 'gathering',
+     'Staying on campus over break? Bring a dish from home and meet other international students before '
+     'the holidays.'),
+    ('Gift Wrapping Fundraiser', 'lincoln_square', ['volunteering'], 'sat', 11, 4, 'dropin', None, 22, 'volunteer',
+     'Bring your gifts and volunteers will wrap them for a small donation to a local food bank.'),
+]
+
+# Events that already happened, with check-ins (RSVP events) and reviews, so event pages and host analytics have
+# a Reviews section to show. Same fields as EVENTS, with when='-N' (N days ago), plus (rating, comment) pairs.
+PAST_EVENTS = [
+    (('Build with LLMs Workshop', 'siebel', ['tech', 'science'], '-2', 18, 2, 'rsvp', 40, 72, 'tech',
+      'A hands-on workshop on building small apps with large language models: prompting, calling an API and '
+      'shipping a mini project. Bring a laptop; no experience needed.'),
+     [(5, 'Super beginner friendly. I walked away with a working chatbot and finally understand prompting.'),
+      (5, 'The mentors were great and the starter code saved a lot of time.'),
+      (4, 'Well organized and practical. The room got crowded near the end, so a bigger space would help.'),
+      (5, ''),
+      (4, 'Good pace. I would love a follow-up session on evaluation and testing.'),
+      (3, 'Useful content, but the Wi-Fi kept dropping during the API part.')]),
+    (('Fall Friendsgiving Potluck', 'union', ['food', 'cultural'], '-6', 18, 2.5, 'rsvp', 60, 49, 'gathering',
+      'Bring a dish that reminds you of home and share a meal with other students before finals.'),
+     [(5, 'So much good food and everyone was really welcoming. Came alone and left with new friends.'),
+      (4, 'Lovely evening. Labels for allergens on the dishes would be a nice addition.'),
+      (5, '')]),
+    (('Resume Review Drop-in', 'union', ['career'], '-4', 13, 3, 'dropin', None, 39, None,
+      'Drop in with a printed or digital resume and get quick feedback from career peer advisors.'),
+     [(4, 'Quick and helpful. I got three concrete fixes in ten minutes.'),
+      (2, 'Waited almost 40 minutes. A sign-up sheet would help.'),
+      (4, '')]),
 ]
 
 
 class Command(BaseCommand):
-    help = 'Seed ~30 Champaign-Urbana events for Explore Map (requires --confirm). Use --remove to delete them.'
+    help = 'Seed ~40 Champaign-Urbana events for Explore Map (requires --confirm). Use --remove to delete them.'
 
     def add_arguments(self, parser):
         parser.add_argument('--confirm', action='store_true', help='Confirm writing to the configured database.')
         parser.add_argument('--remove', action='store_true', help='Delete everything this command created.')
+        parser.add_argument('--reviewer', metavar='EMAIL',
+                            help='Check this existing account in to the first past event so it can post a review.')
 
     def handle(self, *args, **options):
         if not options['confirm']:
@@ -142,7 +200,7 @@ class Command(BaseCommand):
             if options['remove']:
                 self.remove()
             else:
-                self.seed()
+                self.seed(options.get('reviewer'))
 
     def remove(self):
         events = Event.objects.filter(slug__startswith=SLUG_PREFIX)
@@ -155,7 +213,7 @@ class Command(BaseCommand):
         removed_users = User.objects.filter(email__startswith='map-demo-', email__endswith='@demo.example.edu').delete()[0]
         self.stdout.write(self.style.SUCCESS(f'Removed {removed_events} event records and {removed_users} user records.'))
 
-    def seed(self):
+    def seed(self, reviewer_email=None):
         now = timezone.now()
         campus_timezone = get_campus_timezone()
         today = now.astimezone(campus_timezone).date()
@@ -163,7 +221,7 @@ class Command(BaseCommand):
         rng = random.Random(490)  # same counts every run
 
         host = self.get_user(HOST_EMAIL, 'Campus Life (demo)')
-        attendees = [self.get_user(ATTENDEE_EMAIL.format(number=n), f'Demo Attendee {n}') for n in range(1, ATTENDEE_COUNT + 1)]
+        attendees = [self.get_user(ATTENDEE_EMAIL.format(number=n), ATTENDEE_NAMES[n - 1]) for n in range(1, ATTENDEE_COUNT + 1)]
         organization, _ = Organization.objects.update_or_create(
             slug=ORGANIZATION_SLUG,
             defaults={
@@ -185,7 +243,48 @@ class Command(BaseCommand):
                 if slug in interests:
                     EventInterest.objects.get_or_create(event=event, interest=interests[slug])
             self.save_rsvps(event, spec, attendees, rng)
-        self.stdout.write(self.style.SUCCESS(f'Seeded {len(EVENTS)} events around Champaign-Urbana.'))
+        for spec, reviews in PAST_EVENTS:
+            event = self.save_event(spec, now, today, saturday, campus_timezone, host, organization, venues)
+            for slug in spec[2]:
+                if slug in interests:
+                    EventInterest.objects.get_or_create(event=event, interest=interests[slug])
+            self.save_attendance_and_reviews(event, attendees, reviews, rng)
+        if reviewer_email:
+            self.check_in_reviewer(reviewer_email, host)
+        self.stdout.write(self.style.SUCCESS(
+            f'Seeded {len(EVENTS)} upcoming and {len(PAST_EVENTS)} past events around Champaign-Urbana.'))
+
+    def save_attendance_and_reviews(self, event: Event, attendees, reviews, rng: random.Random) -> None:
+        """Everyone RSVPs. For RSVP events most check in (spread over the first half hour); the first few who
+        went leave the reviews, a few hours to a day after the event."""
+        status = RSVP.Status.GOING if event.rsvp_required else RSVP.Status.INTERESTED
+        went = attendees[:max(len(reviews), len(attendees) - 3)]
+        for attendee in attendees:
+            RSVP.objects.update_or_create(
+                event=event, user=attendee, defaults={'status': status, 'source': TrafficSource.DIRECT})
+        if event.rsvp_required:
+            for attendee in went:
+                checkin, _ = CheckIn.objects.get_or_create(
+                    event=event, user=attendee, defaults={'method': CheckIn.Method.HOST_SCAN, 'checked_in_by': event.host_user})
+                CheckIn.objects.filter(pk=checkin.pk).update(
+                    checked_in_at=event.start_at + timedelta(minutes=rng.randint(0, 30)))
+        for attendee, (rating, comment) in zip(went, reviews):
+            review, _ = EventReview.objects.update_or_create(
+                event=event, user=attendee, defaults={'rating': rating, 'comment': comment})
+            EventReview.objects.filter(pk=review.pk).update(
+                created_at=event.end_at + timedelta(hours=rng.randint(1, 30)))
+
+    def check_in_reviewer(self, email: str, host: User) -> None:
+        user = User.objects.filter(email__iexact=email).first()
+        if user is None:
+            raise CommandError(f'No account with the email {email}.')
+        event = Event.objects.get(slug=SLUG_PREFIX + slugify(PAST_EVENTS[0][0][0]))
+        RSVP.objects.update_or_create(
+            event=event, user=user, defaults={'status': RSVP.Status.GOING, 'source': TrafficSource.DIRECT})
+        CheckIn.objects.get_or_create(
+            event=event, user=user, defaults={'method': CheckIn.Method.HOST_SCAN, 'checked_in_by': host})
+        EventReview.objects.filter(event=event, user=user).delete()  # so the review form shows again
+        self.stdout.write(f'Checked {email} in to "{event.title}"; it can now post a review.')
 
     def get_user(self, email: str, display_name: str) -> User:
         user, created = User.objects.get_or_create(

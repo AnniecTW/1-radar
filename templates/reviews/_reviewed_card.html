@@ -1,0 +1,18 @@
+{% load discovery_tags %}
+<article class="compact-card reviewed-card">
+  <div class="compact-image">
+    <a href="{% url 'event_detail' event.slug %}#reviews" tabindex="-1" aria-hidden="true">{% if event.cover_image %}<img src="{{ event.cover_image }}" alt="" loading="lazy">{% else %}<div class="cover-fallback">{{ event.title|slice:":1" }}</div>{% endif %}</a>
+    <span class="ended-badge">Ended</span>
+  </div>
+  <div class="compact-body">
+    <h3><a href="{% url 'event_detail' event.slug %}#reviews">{{ event.title }}</a></h3>
+    <p class="event-meta"><i data-lucide="calendar" aria-hidden="true"></i><span>{{ event.start_at|date:"D, M j" }}</span></p>
+    <p class="event-meta"><i data-lucide="map-pin" aria-hidden="true"></i><span>{% if event.venue %}{{ event.venue.name }}{% else %}{{ event.location_text }}{% endif %}</span></p>
+    <div class="tags">{% for interest in event.interests.all|slice:":2" %}<span class="tag tone-{{ interest.slug|category_tone }}">{{ interest.name }}</span>{% endfor %}</div>
+    <div class="compact-footer">
+      {% comment %}The carousel is sorted by average, so the card always shows it; the count says how much to trust it.{% endcomment %}
+      <span class="rating-badge" aria-label="Rated {{ event.review_average|floatformat:1 }} out of 5 from {{ event.review_count }} review{{ event.review_count|pluralize }}"><span aria-hidden="true">★</span> {{ event.review_average|floatformat:1 }} <small>({{ event.review_count }})</small></span>
+      <a class="rsvp outline" href="{% url 'event_detail' event.slug %}#reviews">Read reviews</a>
+    </div>
+  </div>
+</article>

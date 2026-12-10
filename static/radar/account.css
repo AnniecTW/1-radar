@@ -312,3 +312,9 @@ select{height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:1
 .danger-zone{margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}
 .banner-button.danger{border-color:#b3261e;background:#b3261e;color:var(--white)}
 @media(max-width:640px){.member-add{grid-template-columns:1fr}.member-row{flex-wrap:wrap}}
+
+/* Star rating from event reviews: the organization page's past events and home "Recently ended" cards. */
+.rating-badge{display:inline-flex;align-items:center;gap:4px;flex:none;padding:3px 9px;border-radius:12px;background:#fdf1d6;color:#7a4b00;font-size:13px;font-weight:700;white-space:nowrap}
+.rating-badge>span{color:#e0a100}
+.rating-badge small{font-weight:500;color:#8a6a2c}
+.rating-badge.muted{background:#f0e6da;color:#5a6070;font-weight:600}
