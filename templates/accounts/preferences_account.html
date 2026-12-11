@@ -94,6 +94,8 @@
   </div>
 </main>
 
+{% include 'accounts/_save_bar.html' with form_id='location-form' %}
+
 <dialog id="clear-history-dialog" class="confirm-dialog" aria-labelledby="clear-history-title" aria-describedby="clear-history-text">
   <h2 id="clear-history-title">Clear recommendation history?</h2>
   <p id="clear-history-text">Recommended for you will stop using the events you’ve viewed, liked, saved, RSVP’d to and checked in to so far, and events you marked Not interested can show up again. It starts over from your interests and the organizations you follow.</p>

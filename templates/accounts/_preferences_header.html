@@ -1,9 +1,9 @@
 <section class="banner slim">
   <div class="banner-copy">
     <a class="back-link" href="{% url 'profile' %}">‹ Back to Profile</a>
-    <h1>Preferences</h1>
+    <h1 tabindex="-1">Preferences</h1>
   </div>
-  <div class="banner-actions">
+  <div class="banner-actions" data-save-fallback>
     <a class="banner-button" href="{% url 'profile' %}">Cancel</a>
     <button class="banner-button solid" type="submit" form="{{ form_id }}">Save changes</button>
   </div>

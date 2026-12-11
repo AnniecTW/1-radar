@@ -1,0 +1,12 @@
+{% load static %}
+{% comment %}Appears at the bottom of the screen once something on the page differs from what is saved (preferences.js).
+After a save with errors, the page comes back still unsaved, so data-unsaved keeps the bar up.{% endcomment %}
+<p class="visually-hidden" role="status" id="save-bar-status"></p>
+<div class="save-bar" id="save-bar" data-form="{{ form_id }}"{% if form.errors %} data-unsaved{% endif %} hidden>
+  <p><span class="save-bar-dot" aria-hidden="true"></span>You have unsaved changes</p>
+  <div class="save-bar-actions">
+    <button class="banner-button" type="button" data-discard>Discard</button>
+    <button class="banner-button solid" type="submit" form="{{ form_id }}">Save changes</button>
+  </div>
+</div>
+<script src="{% static 'radar/preferences.js' %}?v=1" defer></script>
