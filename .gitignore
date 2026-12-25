@@ -154,6 +154,8 @@ activemq-data/
 # Environments
 .env
 .envrc
+# Backup of the Azure web app's App settings, secret values included (docs/REDEPLOYMENT.md)
+/azure-appsettings.backup.json
 .venv
 env/
 venv/

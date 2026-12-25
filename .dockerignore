@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 .envrc
+azure-appsettings.backup.json
 .git
 .github
 .venv
